@@ -164,6 +164,7 @@ class ScanEngine(
         var autoDismissed = 0
         var duplicates = 0
         var skipLinesLogged = 0
+        val reversals = ArrayList<Reversal>()
         var learnedReads = 0
 
         // The same idea as logSkip, for the per-record narration. A record is described
@@ -432,6 +433,12 @@ class ScanEngine(
                 learner.takeIf { r.trusted && r.key !in mutedTemplates },
             )
             if ((result as? SmsParser.Result.Parsed)?.trace?.lastOrNull()?.id == R.string.trace_learned) learnedReads++
+            // A payment taken back: nothing to record, but the payment must stop counting.
+            if (result is SmsParser.Result.Skipped && r.trusted) {
+                parser.reversalOf(msg.body)?.let { p ->
+                    reversals += Reversal(msgId, msg.sender, msg.atMillis, p.amountMinor, p.currency)
+                }
+            }
             if (label?.kind == MessageKind.TRANSFER && result is SmsParser.Result.Parsed) {
                 taughtTransfers += msgId
             }
@@ -806,6 +813,7 @@ class ScanEngine(
             templates = templates.values.toList(),
             senderEvidence = senderEvidence,
             learnedFields = learnedFields,
+            reversals = reversals,
         )
         val storeMs = System.currentTimeMillis() - tStore0
         val took = System.currentTimeMillis() - startedAt

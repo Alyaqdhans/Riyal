@@ -275,6 +275,11 @@ everything.
   loaded at the file's default weight and varied through the paint, fallback font and
   all. Text drawn outside the theme takes the family itself (Vico's axis labels,
   Markwon's TextView and headings).
+- A payment the bank took back counts towards nothing, as an archived record does: a
+  reversal message ("...has been reversed") is skipped, but the scan keeps its amount
+  (`Store.reversals`) and `Reversals.pair` matches it to the nearest payment from the same
+  sender for the same amount within a week either side - banks send the two in either
+  order. `countedTxns` leaves the payment out; Transactions shows it marked Reversed.
 - An archived record counts towards nothing: no total, chart, budget, balance or count.
   Anything that shows a figure reads `vm.countedTxns` (`Store.countedTxns`, through
   `Stats.counted`), never `vm.txns`, which also holds the archived ones and is for the

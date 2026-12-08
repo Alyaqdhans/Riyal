@@ -331,6 +331,8 @@
     <string name="row_unassigned">unassigned</string>
     <string name="row_transfer_route">%1$s → %2$s · %3$s</string>
     <string name="row_account_time">%1$s · %2$s</string>
+    <string name="row_reversed">Reversed</string>
+    <string name="sheet_reversed_note">The bank took this payment back %1$s, so it counts towards nothing.</string>
     <string name="row_not_counted">not counted</string>
     <string name="day_today">Today</string>
     <string name="day_yesterday">Yesterday</string>

@@ -371,6 +371,8 @@
     <string name="row_unassigned">غير محدَّد</string>
     <string name="row_transfer_route">%1$s ← %2$s · %3$s</string>
     <string name="row_account_time">%1$s · %2$s</string>
+    <string name="row_reversed">مُسترجَعة</string>
+    <string name="sheet_reversed_note">استرجع البنك هذه الدفعة %1$s، فلا تُحسب في شيء.</string>
     <string name="row_not_counted">غير محتسبة</string>
     <string name="day_today">اليوم</string>
     <string name="day_yesterday">أمس</string>

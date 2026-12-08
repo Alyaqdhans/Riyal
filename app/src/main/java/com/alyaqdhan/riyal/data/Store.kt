@@ -154,14 +154,25 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
     private val _archivedIds = MutableStateFlow<Set<String>>(emptySet())
     val archivedIds: StateFlow<Set<String>> = _archivedIds
 
+    /** Payments the bank took back, as the scans found them ([Reversals]). */
+    private val _reversals = MutableStateFlow<List<Reversal>>(emptyList())
+
+    /**
+     * Payment id to the reversal that took it back. Counted in nothing, as an archived
+     * record is, but shown where it was, marked.
+     */
+    private val _reversed = MutableStateFlow<Map<String, Reversal>>(emptyMap())
+    val reversed: StateFlow<Map<String, Reversal>> = _reversed
+
     /**
      * The records that count: all of them but the archived. Every figure on every screen
      * reads this; [txns] is for what has to see an archived record, which is the archive's
      * own list, a scan, the export and a backup.
      */
     val countedTxns: StateFlow<List<Txn>> =
-        combine(_txns, _archivedIds) { txns, archived -> Stats.counted(txns, archived) }
-            .stateIn(scope, SharingStarted.Eagerly, emptyList())
+        combine(_txns, _archivedIds, _reversed) { txns, archived, reversed ->
+            Stats.counted(txns, if (reversed.isEmpty()) archived else archived + reversed.keys)
+        }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     /** Live balance per account id, the one place every screen reads a balance from. */
     val balances: StateFlow<Map<String, Long>> =
@@ -225,6 +236,7 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         templates: List<TemplateStat> = emptyList(),
         senderEvidence: List<SenderEvidence>? = null,
         learnedFields: Map<String, TemplateFields> = emptyMap(),
+        reversals: List<Reversal> = emptyList(),
     ) = mutex.withLock {
         // A message answered by hand can become readable later: adopting a gate keyword
         // is exactly that, and so is a parser fix. The scan then produces a record for a
@@ -314,6 +326,11 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         val offeredChanged = offered() != offeredBefore
         // What the balances placed, over what they placed before, never over what the
         // user showed.
+        // Reversals the pass read replace their earlier selves; the rest are kept, as Review's are.
+        val beforeReversals = _reversals.value
+        _reversals.value = (reversals + ScanMerge.keepUnexamined(_reversals.value, examinedIds) { it.id })
+            .distinctBy { it.id }
+        if (_reversals.value != beforeReversals) recomputeTxnsLocked()
         val beforeFields = _fields.value
         if (learnedFields.isNotEmpty()) {
             _fields.value = _fields.value + learnedFields.filterKeys { _fields.value[it]?.taught != true }
@@ -338,6 +355,7 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
             _senders.value != beforeSenders ||
             _templates.value != beforeTemplates ||
             _fields.value != beforeFields ||
+            _reversals.value != beforeReversals ||
             offeredChanged
         if (changed) {
             persistLocked()
@@ -393,6 +411,8 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
                 .filter { it.id !in consumed }
                 .map { t -> manualTransfers[t.id]?.let { asMarkedTransfer(t, it) } ?: t } + merged
             ).sortedByDescending { it.atMillis }
+        // After the merges: a payment that became half of a transfer is not one to take back.
+        _reversed.value = Reversals.pair(_txns.value, _reversals.value)
     }
 
     // ─────────────────────────── learning ───────────────────────────
@@ -1021,6 +1041,8 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         _templates.value = emptyList()
         _senderEvidence.value = emptyList()
         _fields.value = emptyMap()
+        _reversals.value = emptyList()
+        _reversed.value = emptyMap()
         overrides.clear()
         accountOverrides.clear()
         transferDecisions.clear()
@@ -1119,6 +1141,7 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
                 .distinctBy { it.template }
             _needed.value = root.optJSONArray("needed").toStringSet()
             _senderEvidence.value = root.optJSONArray("moneySenders").toListOf(::evidenceFromJson)
+            _reversals.value = root.optJSONArray("reversals").toListOf(::reversalFromJson)
             _categories.value = root.optJSONArray("categories").toListOf(::categoryFromJson)
             Categories.setCustom(_categories.value)
             _accounts.value = root.optJSONArray("accounts").toListOf(::accountFromJson).distinctBy { it.id }
@@ -1236,6 +1259,7 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
             root.put("muted", JSONArray().apply { _muted.value.forEach { put(mutedToJson(it)) } })
             root.put("needed", JSONArray().apply { _needed.value.forEach { put(it) } })
             root.put("moneySenders", JSONArray().apply { _senderEvidence.value.forEach { put(evidenceToJson(it)) } })
+            root.put("reversals", JSONArray().apply { _reversals.value.forEach { put(reversalToJson(it)) } })
             root.put("categories", JSONArray().apply { _categories.value.forEach { put(categoryToJson(it)) } })
             root.put("accounts", JSONArray().apply { _accounts.value.forEach { put(accountToJson(it)) } })
             root.put("budgets", JSONArray().apply { _budgets.value.forEach { put(budgetToJson(it)) } })
@@ -1456,6 +1480,18 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         confidence = o.optDouble("conf", 0.0).toFloat(),
         provenOut = o.optInt("pout"),
         provenIn = o.optInt("pin"),
+    )
+
+    private fun reversalToJson(r: Reversal) = JSONObject().apply {
+        put("id", r.id); put("s", r.sender); put("at", r.atMillis); put("a", r.amountMinor); put("c", r.currency)
+    }
+
+    private fun reversalFromJson(o: JSONObject) = Reversal(
+        id = o.getString("id"),
+        sender = o.getString("s"),
+        atMillis = o.getLong("at"),
+        amountMinor = o.getLong("a"),
+        currency = o.getString("c"),
     )
 
     private fun fieldsToJson(f: TemplateFields) = JSONObject().apply {

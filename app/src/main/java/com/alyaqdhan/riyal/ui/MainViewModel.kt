@@ -892,6 +892,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     val archivedIds = store.archivedIds
 
+    /** Payments the bank took back, by payment id: counted in nothing, shown marked. */
+    val reversed = store.reversed
+
     fun archiveTxn(txn: Txn, archive: Boolean) = viewModelScope.launch(Dispatchers.IO) {
         store.archiveTxn(txn, archive)
         Verbose.info(

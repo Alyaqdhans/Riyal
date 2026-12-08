@@ -103,6 +103,7 @@ fun TransactionsScreen(vm: MainViewModel) {
     var picker by remember { mutableStateOf<Txn?>(null) }
     val archivedIds by vm.archivedIds.collectAsState()
     val placeGroups by vm.placeGroups.collectAsState()
+    val reversed by vm.reversed.collectAsState()
     // The records' search lives in the bar: an icon until it is wanted. Like the filters,
     // it holds on both pages.
     val search = rememberTextFieldState()
@@ -217,6 +218,7 @@ fun TransactionsScreen(vm: MainViewModel) {
                                 accounts = accounts,
                                 showDate = false,
                                 showAccount = showAccount,
+                                reversed = txn.id in reversed,
                             )
                         }
                     }
@@ -235,6 +237,7 @@ fun TransactionsScreen(vm: MainViewModel) {
                             onClick = { picker = txn },
                             accounts = accounts,
                             showAccount = showAccount,
+                            reversed = txn.id in reversed,
                         )
                     }
                 }
@@ -402,6 +405,7 @@ fun TransactionsScreen(vm: MainViewModel) {
                 vm.teachReading(txn.sender, txn.body, fields)
                 picker = null
             },
+            reversedAt = reversed[txn.id]?.atMillis,
             defaultCurrency = vm.prefs.defaultCurrency,
         )
     }

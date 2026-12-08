@@ -433,6 +433,8 @@ fun TxnEditSheet(
     onSplitTransfer: (() -> Unit)? = null,
     /** The user showed where messages like this one keep their facts. */
     onReadDifferently: ((TemplateFields) -> Unit)? = null,
+    /** When the bank took this payment back, if it did. */
+    reversedAt: Long? = null,
     defaultCurrency: String = "OMR",
 ) {
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
@@ -479,6 +481,13 @@ fun TxnEditSheet(
                             Money.format(txn.originalAmountMinor!!, txn.originalCurrency!!),
                             Money.format(txn.amountMinor, txn.currency),
                         ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                if (reversedAt != null) {
+                    Text(
+                        stringResource(R.string.sheet_reversed_note, relativeTime(reversedAt)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                     )

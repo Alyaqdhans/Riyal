@@ -356,6 +356,18 @@ class SmsParser(
         )
     }
 
+    /**
+     * A bank taking a payment back ("...has been reversed and credited..."): its amount,
+     * or null when the message is not one. The reader skips these as "no money moved",
+     * right for the message alone; [Reversals] pairs it with the payment it takes back,
+     * which then counts towards nothing.
+     */
+    fun reversalOf(rawBody: String): Result.Parsed? {
+        val lower = normalize(rawBody).lowercase()
+        if (REVERSAL_WORDS.none { wordIn(lower, it) }) return null
+        return parseAs(rawBody, Direction.INCOME)
+    }
+
     // ─────────────────── where a kind keeps its facts ───────────────────
 
     /** One amount a message quotes, in the order it quotes them: what [TemplateFields] counts. */
@@ -911,6 +923,9 @@ class SmsParser(
             // asked of the user for something that was never a transaction.
             "تفعيل", "ready to collect", "ready for collection",
         )
+
+        /** A payment taken back by the bank. */
+        val REVERSAL_WORDS = listOf("reversed", "reversal")
 
         /** A payment announced as on its way, which its own credit message will record. */
         val INFO_ONLY_WORDS = listOf("has been released", "released from")

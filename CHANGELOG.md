@@ -96,6 +96,12 @@ is attached there.
   does and a reference never will, and an account kept apart from the bank's main one
   needs two messages on a balance line of its own - a reference's single message no longer
   counts as one. The next scan reads everything and folds the ghosts into the real account.
+- **A payment the bank takes back no longer counts as spent.** A reversal ("your
+  transaction ... has been reversed and credited") was skipped as no money moved, while
+  the payment it took back stayed counted. The two are paired now - the nearest payment
+  from the same bank for the same amount, within a week either way, since banks send the
+  reversal before the payment as often as after - and the payment counts towards nothing.
+  Transactions shows it marked Reversed, and its sheet says when the bank took it back.
 - Version 1.8.6 (versionCode 14). The parser's version is 14.
 
 ## 1.8.5 — 2026-11-09
