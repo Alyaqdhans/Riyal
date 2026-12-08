@@ -270,6 +270,13 @@ class ScanEngine(
                 logSkip(Verbose.str(R.string.scanlog_skip_numeric, msg.sender))
                 return@forEachIndexed
             }
+            // Advertisers write "AD-" before their names and send offers and draws, even
+            // under a bank's name. Read only when the user added one by hand.
+            if (SenderLists.isAdvertSender(msg.sender) && msg.sender.lowercase() !in allowlist) {
+                skipped++
+                logSkip(Verbose.str(R.string.scanlog_skip_advert_sender, msg.sender))
+                return@forEachIndexed
+            }
             if (allowlistOn && msg.sender.lowercase() !in allowlist) {
                 lookAtLeftOut(msg, msgId)
                 skipped++
@@ -346,7 +353,7 @@ class ScanEngine(
         // has since read or ignored has had its answer.
         fun stillLeftOut(sender: String): Boolean {
             val key = sender.trim().lowercase()
-            if (key in excluded || SenderLists.isPhoneNumber(sender)) return false
+            if (key in excluded || SenderLists.isPhoneNumber(sender) || SenderLists.isAdvertSender(sender)) return false
             if (allowlistOn) return sender.lowercase() !in allowlist
             val bank = Banks.looksLikeBank(sender) || sender.lowercase() in allowlist ||
                 AccountDiscovery.isKnownSender(existingAccounts, sender)

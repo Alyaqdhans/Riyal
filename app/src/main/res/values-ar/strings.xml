@@ -118,8 +118,9 @@
     <string name="setup_not_my_bank">ليس بنكي</string>
     <string name="setup_not_my_bank_title">التوقف عن قراءة %1$s؟</string>
     <string name="setup_not_my_bank_body">لن تُقرأ رسائله مجددًا، وستُحذف الحسابات المأخوذة منها.</string>
+    <string name="setup_add_sender">أضف مرسلًا</string>
     <string name="setup_missing_title">هل ينقص بنك؟</string>
-    <string name="setup_missing_body">راسلك هؤلاء ولم يُقرؤوا كبنك. اضغط على أحدهم لقراءة رسائله أيضًا.</string>
+    <string name="setup_missing_body">أضف أحد المرسلين الذين راسلوك، فتُقرأ رسائله كرسائل بنك أيضًا.</string>
     <string name="setup_accounts_right">نعم، هذه صحيحة</string>
     <string name="setup_continue">متابعة</string>
     <string name="setup_question_count">السؤال %1$d · بقي نحو %2$d</string>
@@ -181,6 +182,7 @@
     <string name="lists_status_bank">يُقرأ · مصرفك</string>
     <string name="lists_status_added">يُقرأ · أضفته أنت</string>
     <string name="lists_status_left_out">لا يُقرأ · ليس مصرفًا</string>
+    <string name="lists_status_advert">لا يُقرأ · إعلانات</string>
     <string name="lists_status_phone">لا يُقرأ · رقم هاتف</string>
     <string name="lists_status_ignored">مُتجاهَل · لا يُقرأ أبدًا</string>
     <string name="lists_choice_read">اقرأه</string>
@@ -1133,6 +1135,7 @@
     <string name="scanlog_more_records">…سجلات أكثر مما يتسع له هذا السجل؛ وكلها تُقرأ وتُحتسب، غير أنها لم تعد توصَف واحداً واحداً</string>
     <string name="scanlog_more_skips">…رسائل متخطّاة أكثر، وكتم بقية سطور التخطي (والعدّ مستمر)</string>
     <string name="scanlog_removed_bogus">أُزيل %1$s لا يحملون أياً من حساباتك: %2$s</string>
+    <string name="scanlog_skip_advert_sender">%1$s · تُخطِّيت (مرسل إعلانات؛ أضفه من الإعدادات › القوائم إن كان بنكاً فعلاً)</string>
     <string name="scanlog_skip_numeric">%1$s · تُخطِّيت (مُرسِل رقمي = جهة اتصال شخصية؛ اعتمده من الإعدادات إن كان بنكاً فعلاً)</string>
     <string name="scanlog_skip_not_allowlisted">%1$s · تُخطِّيت (المُرسِل ليس في قائمتك المعتمَدة)</string>
     <string name="scanlog_skip_not_bank">%1$s · تُخطِّيت (ليس من بنوكك، فلا يستطيع تحريك مالك)</string>

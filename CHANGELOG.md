@@ -80,6 +80,12 @@ is attached there.
   it is written - English left to right even in the Arabic app. Transactions works out
   what each record can be found by once, instead of again at every letter, so a long
   history answers at once.
+- **The setup no longer offers advertisers, and finds any sender.** Its "Missing a bank?"
+  list showed the first sixteen senders by name, mostly advertisers, and none of the rest.
+  Senders whose names begin "AD-" - offers and draws, never an account's money, even under
+  a bank's name - are not offered, read or counted as evidence now (Lists shows them as
+  advertising, and one added by hand is still read). "Add a sender" opens every other
+  sender that texted, with a search.
 - Version 1.8.6 (versionCode 14). The parser's version is 14.
 
 ## 1.8.5 — 2026-11-09

@@ -118,8 +118,9 @@
     <string name="setup_not_my_bank">Not my bank</string>
     <string name="setup_not_my_bank_title">Stop reading %1$s?</string>
     <string name="setup_not_my_bank_body">Its messages will not be read again, and the accounts made from them are removed.</string>
+    <string name="setup_add_sender">Add a sender</string>
     <string name="setup_missing_title">Missing a bank?</string>
-    <string name="setup_missing_body">These senders texted you but were not read as a bank. Tap one to read its messages too.</string>
+    <string name="setup_missing_body">Add one of the senders that texted you, and its messages are read as a bank\'s too.</string>
     <string name="setup_accounts_right">Yes, these are right</string>
     <string name="setup_continue">Continue</string>
     <string name="setup_question_count" tools:ignore="PluralsCandidate">Question %1$d · about %2$d left</string>
@@ -181,6 +182,7 @@
     <string name="lists_status_bank">Read · your bank</string>
     <string name="lists_status_added">Read · you added it</string>
     <string name="lists_status_left_out">Not read · not a bank</string>
+    <string name="lists_status_advert">Not read · advertising</string>
     <string name="lists_status_phone">Not read · a phone number</string>
     <string name="lists_status_ignored">Ignored · never read</string>
     <string name="lists_choice_read">Read</string>
@@ -1017,6 +1019,7 @@
     <string name="scanlog_more_records">…more records than this log can hold; they are all still read and counted, they are just no longer described one by one</string>
     <string name="scanlog_more_skips">…more skipped messages, muting further skip lines (counts still tallied)</string>
     <string name="scanlog_removed_bogus">removed %1$s that hold none of your accounts: %2$s</string>
+    <string name="scanlog_skip_advert_sender">%1$s · skipped (an advertising sender; add it in Settings › Lists if it\'s really a bank)</string>
     <string name="scanlog_skip_numeric">%1$s · skipped (numeric sender = personal contact; approve it in Settings if it\'s really a bank)</string>
     <string name="scanlog_skip_not_allowlisted">%1$s · skipped (sender not in your allowlist)</string>
     <string name="scanlog_skip_not_bank">%1$s · skipped (not one of your banks, so it cannot move your money)</string>

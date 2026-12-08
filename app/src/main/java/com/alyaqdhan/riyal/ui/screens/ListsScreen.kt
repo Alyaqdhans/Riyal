@@ -417,11 +417,12 @@ private fun SenderRow(row: SenderLists.Row, money: SenderEvidence?, onChoose: (S
         SenderLists.Status.ADDED -> R.drawable.ic_sym_check_circle to R.string.lists_status_added
         SenderLists.Status.LEFT_OUT -> R.drawable.ic_sym_sms to R.string.lists_status_left_out
         SenderLists.Status.PHONE -> R.drawable.ic_sym_sms to R.string.lists_status_phone
+        SenderLists.Status.ADVERT -> R.drawable.ic_sym_sms to R.string.lists_status_advert
         SenderLists.Status.IGNORED -> R.drawable.ic_sym_block to R.string.lists_status_ignored
     }
     val now = when (row.status) {
         SenderLists.Status.BANK, SenderLists.Status.ADDED -> SenderChoice.READ
-        SenderLists.Status.LEFT_OUT, SenderLists.Status.PHONE -> SenderChoice.LEAVE_OUT
+        SenderLists.Status.LEFT_OUT, SenderLists.Status.PHONE, SenderLists.Status.ADVERT -> SenderChoice.LEAVE_OUT
         SenderLists.Status.IGNORED -> SenderChoice.IGNORE
     }
     // A bank is read unless it is ignored; there is no leaving one out.
