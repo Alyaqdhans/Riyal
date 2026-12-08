@@ -109,8 +109,9 @@ object AccountDiscovery {
      * fingerprint, so the next scan reads everything and the new rules see every message.
      * A bank newly named in [Banks] bumps it too: its older messages are read only then.
      *
-     * 7: a number quoted once in messages without a balance is a reference, and a minority
-     * account needs two messages on a line of its own to stay.
+     * 7: a number quoted once in messages without a balance is a reference; the accounts
+     * earlier versions made of such numbers fold into the bank's main one on the full
+     * scan this brings ([minorityFolds]: they top no balance line of their own).
      */
     const val VERSION = 7
 
@@ -453,9 +454,7 @@ object AccountDiscovery {
                         o.accountNumberTail?.let { account.answersTo(it) } == true &&
                         tops[o.line]?.let { account.answersTo(it) } == true
                 }
-                // A line of one message is no balance of its own: a reference's message
-                // whose balance continued nothing makes one. It takes two.
-                val alongside = own.size >= 2 && own.any { it.atMillis in mainFrom..mainUntil }
+                val alongside = own.any { it.atMillis in mainFrom..mainUntil }
                 if (!alongside) out[account.id] = mainAccount.id
             }
         }

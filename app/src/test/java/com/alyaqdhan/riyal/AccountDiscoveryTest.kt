@@ -371,17 +371,7 @@ class AccountDiscoveryTest {
         assertEquals(listOf("005"), AccountDiscovery.propose(oneLine + refs).map { it.last4 })
         // Quoted again, one of them is an account after all.
         val again = refs + AccountDiscovery.Observation("BANK NIZWA", "2222", "OMR", null, base + hours(20), -700)
-        assertEquals(listOf("005", "2222"), AccountDiscovery.propose(oneLine + again).map { it.last4 }.sorted())
-    }
-
-    @Test
-    fun `a minority account whose own line is one message folds into the main one`() {
-        val main = AccountDiscovery.propose(oneLine).single()
-        val stray = main.copy(id = "acc_stray", last4 = "0350")
-        val many = oneLine + List(30) { seen("005", 200_000L + it, 20L + it, -100, line = 1) }
-        // A reference's message whose balance continued nothing is a line of its own.
-        val single = listOf(seen("0350", 50_000L, 25L, -10, line = 9))
-        assertEquals(mapOf("acc_stray" to main.id), AccountDiscovery.minorityFolds(listOf(main, stray), many + single))
+        assertEquals(listOf("005", "2222"), AccountDiscovery.propose(oneLine + again).mapNotNull { it.last4 }.sorted())
     }
 
     @Test

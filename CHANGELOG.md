@@ -93,9 +93,8 @@ is attached there.
 - **No more accounts made from references.** At a bank that quotes balances, a transfer
   without one that quoted a reference founded an account of its own, a new one every time:
   the ghost Bank Nizwa accounts. A number has to come up twice now, as a real account's
-  does and a reference never will, and an account kept apart from the bank's main one
-  needs two messages on a balance line of its own - a reference's single message no longer
-  counts as one. The next scan reads everything and folds the ghosts into the real account.
+  does and a reference never will. The next scan reads everything and folds the ghosts
+  already made into the real account.
 - **A payment the bank takes back no longer counts as spent.** A reversal ("your
   transaction ... has been reversed and credited") was skipped as no money moved, while
   the payment it took back stayed counted. The two are paired now - the nearest payment
