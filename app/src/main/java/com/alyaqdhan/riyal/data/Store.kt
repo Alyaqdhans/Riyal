@@ -407,6 +407,13 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         persistLocked()
     }
 
+    /** What the user showed about a kind of message, taken back. */
+    suspend fun clearFields(key: String) = mutex.withLock {
+        if (key !in _fields.value) return@withLock
+        _fields.value = _fields.value - key
+        persistLocked()
+    }
+
     suspend fun setLabel(key: String, kind: MessageKind, accountId: String? = null) = mutex.withLock {
         _labels.value = _labels.value + (key to TemplateLabel(kind, System.currentTimeMillis(), accountId))
         persistLocked()
@@ -972,6 +979,16 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
             if (it.id == reviewId) it.copy(state = ReviewItem.STATE_RESOLVED) else it
         }
         rawTxns = (rawTxns + txn).sortedByDescending { it.atMillis }
+        recomputeTxnsLocked()
+        persistLocked()
+    }
+
+    /** A record added from Review taken back: it goes, and its message is waiting again. */
+    suspend fun unresolveReview(reviewId: String, txnId: String) = mutex.withLock {
+        rawTxns = rawTxns.filter { it.id != txnId }
+        _reviews.value = _reviews.value.map {
+            if (it.id == reviewId) it.copy(state = ReviewItem.STATE_PENDING) else it
+        }
         recomputeTxnsLocked()
         persistLocked()
     }

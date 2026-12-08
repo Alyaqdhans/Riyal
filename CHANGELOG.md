@@ -86,6 +86,10 @@ is attached there.
   a bank's name - are not offered, read or counted as evidence now (Lists shows them as
   advertising, and one added by hand is still read). "Add a sender" opens every other
   sender that texted, with a search.
+- **Undo in Review.** Answering a message there - which way its money went, or adding it by
+  hand - now offers Undo, as dismissing one did and as the setup's questions can step back:
+  an answer puts its kind back to what it was taught before and reads the inbox again, and
+  a record added by hand goes, with its message waiting again.
 - Version 1.8.6 (versionCode 14). The parser's version is 14.
 
 ## 1.8.5 — 2026-11-09

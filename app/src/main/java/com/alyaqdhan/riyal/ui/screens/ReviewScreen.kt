@@ -170,6 +170,7 @@ fun ReviewScreen(vm: MainViewModel, onBack: () -> Unit) {
     val dismissedOne = stringResource(R.string.review_dismissed_one)
     val undo = stringResource(R.string.action_undo)
     val taught = stringResource(R.string.review_taught)
+    val recorded = stringResource(R.string.review_recorded)
 
     Scaffold(
         topBar = {
@@ -281,8 +282,18 @@ fun ReviewScreen(vm: MainViewModel, onBack: () -> Unit) {
                             onResolve = { learn -> resolving = Resolving(item, learn) },
                             defaultCurrency = vm.prefs.defaultCurrency,
                             onTeach = { kind, accountId, fields ->
+                                // What its kind was taught before, for Undo to put back,
+                                // as the setup's questions can step back to an answer.
+                                val before = vm.taughtAbout(item)
                                 vm.teach(item, kind, accountId, fields)
-                                scope.launch { snackbar.showSnackbar(taught) }
+                                scope.launch {
+                                    val result = snackbar.showSnackbar(
+                                        message = taught,
+                                        actionLabel = undo,
+                                        duration = SnackbarDuration.Long,
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) vm.untaught(item, before)
+                                }
                             },
                             onDismiss = { alsoSimilar ->
                                 val similar = if (alsoSimilar) {
@@ -361,6 +372,14 @@ fun ReviewScreen(vm: MainViewModel, onBack: () -> Unit) {
                     fromAccountId = from, toAccountId = to, learnSimilar = open.learnSimilar,
                 )
                 resolving = null
+                scope.launch {
+                    val result = snackbar.showSnackbar(
+                        message = recorded,
+                        actionLabel = undo,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) vm.unresolveReview(item)
+                }
             },
             onDismiss = { resolving = null },
         )

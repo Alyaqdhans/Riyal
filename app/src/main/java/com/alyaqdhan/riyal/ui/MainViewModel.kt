@@ -1,5 +1,6 @@
 package com.alyaqdhan.riyal.ui
 
+import com.alyaqdhan.riyal.data.TemplateLabel
 import com.alyaqdhan.riyal.data.TemplateFields
 import com.alyaqdhan.riyal.data.SenderEvidence
 import android.Manifest
@@ -1495,6 +1496,36 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         Verbose.flush()
         startScan(showSheet = false, full = true)
+    }
+
+    /** What a kind of message was taught before an answer about it: Undo puts it back. */
+    data class Taught(val label: TemplateLabel?, val fields: TemplateFields?)
+
+    fun taughtAbout(item: ReviewItem): Taught {
+        val key = Skeleton.of(item.sender, item.body)
+        return Taught(store.labels.value[key], store.fields.value[key])
+    }
+
+    /**
+     * Undo of an answer in Review: its kind goes back to what it was taught before, and the
+     * inbox is read again with that - once the answer's own reading is done, which may
+     * still be running.
+     */
+    fun untaught(item: ReviewItem, before: Taught) = viewModelScope.launch(Dispatchers.IO) {
+        val key = Skeleton.of(item.sender, item.body)
+        before.label?.let { store.setLabel(key, it.kind, it.accountId) } ?: store.clearLabel(key)
+        before.fields?.let { store.setFields(key, it) } ?: store.clearFields(key)
+        Verbose.info(R.string.log_taught_undone, item.sender)
+        Verbose.flush()
+        scanState.first { it !is ScanState.Running }
+        startScan(showSheet = false, full = true)
+    }
+
+    /** Undo of a record added by hand in Review: the record goes, and its message waits again. */
+    fun unresolveReview(item: ReviewItem) = viewModelScope.launch(Dispatchers.IO) {
+        store.unresolveReview(item.id, "man-${item.id}")
+        Verbose.info(R.string.log_review_unresolved, item.sender)
+        Verbose.flush()
     }
 
     /**

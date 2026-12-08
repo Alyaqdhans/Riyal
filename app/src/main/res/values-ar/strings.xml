@@ -139,6 +139,7 @@
     <string name="setup_you_said">إجابتك: %1$s</string>
     <string name="setup_done_title">ريال يعرف بنوكك الآن</string>
     <string name="setup_done_body">الرسائل المكتوبة مثل التي أجبت عنها تُقرأ بطريقتك من الآن. يمكنك إعادة هذا من الإعدادات.</string>
+    <string name="review_recorded">أُضيفت إلى سجلاتك</string>
     <string name="review_taught">ستُقرأ الرسائل المشابهة بهذه الطريقة من الآن</string>
     <string name="review_account_into">إلى أي حساب دخل؟</string>
     <string name="review_account_from">من أي حساب خرج؟</string>
@@ -994,6 +995,8 @@
     <string name="log_category_deleted">حذفت تصنيف \"%1$s\" · وانتقلت معاملاته إلى التصنيف الافتراضي</string>
     <string name="log_review_dismissed">تجاهلت عنصر مراجعة (%1$s، %2$s)</string>
     <string name="log_review_dismissed_smart"> · وحُفظ ذلك: %1$s تُجوهلت معه، وسيُتجاهل ما يشبهها تلقائياً (يمكن استعادتها متى شئت من المراجعة)</string>
+    <string name="log_taught_undone">تراجعتَ عن إجابة عن رسائل %1$s المشابهة</string>
+    <string name="log_review_unresolved">استُرجع السجل المضاف من رسالة %1$s، وعادت تنتظر في المراجعة</string>
     <string name="log_review_restored">استعدت عنصر مراجعة</string>
     <string name="log_review_restored_extra"> ومعه %1$s، ولم يعد هذا النوع يُتجاهل تلقائياً</string>
     <string name="log_word_out">صادر</string>
