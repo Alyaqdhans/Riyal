@@ -565,6 +565,16 @@ class AccountDiscoveryTest {
     }
 
     @Test
+    fun `Ahli Islamic is read however its name is written`() {
+        for (sender in listOf("ahliislamic", "AHLIISLAMIC", "AhliIslamic", "Ahli Islamic")) {
+            assertTrue(sender, Banks.looksLikeBank(sender))
+            assertEquals(sender, "Ahli Islamic", Banks.displayName(sender))
+        }
+        // Ahli Bank itself keeps its own name.
+        assertEquals("Ahli Bank", Banks.displayName("AhliBank"))
+    }
+
+    @Test
     fun `a short brand acronym does not fire inside an ordinary name`() {
         // "Makasib" contains "sib" and was being labelled Sharjah Islamic Bank.
         assertFalse(Banks.looksLikeBank("Makasib"))

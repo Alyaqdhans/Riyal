@@ -26,6 +26,10 @@ object Banks {
         "nizwa" to "Bank Nizwa",
         "omanarab" to "Oman Arab Bank",
         "oab" to "Oman Arab Bank",
+        // Ahli Bank's Islamic window texts as "ahliislamic", one word, where "ahli" - a
+        // short key, so only ever a whole word - cannot be found. Before "ahli", so it
+        // keeps its own name when it is written apart ("Ahli Islamic").
+        "ahliislamic" to "Ahli Islamic",
         "ahli" to "Ahli Bank",
         "hsbc" to "HSBC",
         "qnb" to "QNB",
@@ -103,8 +107,9 @@ object AccountDiscovery {
     /**
      * Bumped when the rules that tidy existing accounts change: it is in the scan's
      * fingerprint, so the next scan reads everything and the new rules see every message.
+     * A bank newly named in [Banks] bumps it too: its older messages are read only then.
      */
-    const val VERSION = 5
+    const val VERSION = 6
 
     /** A sender as one bank, however it is spelled: case, spaces and dots set aside. */
     fun senderKey(sender: String): String = sender.lowercase().filter { it.isLetterOrDigit() }

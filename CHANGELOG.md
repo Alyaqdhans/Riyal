@@ -53,6 +53,9 @@ is attached there.
   is raised, so the next scan reads the inbox again.
 - Review's help no longer offers to adopt the word that confused it, which no screen did;
   it says what answering does now.
+- **Ahli Islamic is read.** Ahli Bank's Islamic window texts as "ahliislamic", one word, and
+  "ahli" is matched only as a whole word, so none of its messages were read. It is a bank
+  of its own now, named Ahli Islamic.
 - Version 1.8.6 (versionCode 14). The parser's version is 13.
 
 ## 1.8.5 — 2026-11-09
