@@ -141,6 +141,16 @@ fun SetupScreen(vm: MainViewModel, onFinished: () -> Unit) {
                     }
                     Text(stringResource(R.string.setup_step_of, index, 3))
                 },
+                // The inbox is read and the accounts checked before the app opens, but the
+                // questions can wait: Skip ends the setup there. It is about the whole step,
+                // so it sits with the step's name, out of the way of the answers below.
+                actions = {
+                    if (step == SetupStep.QUESTIONS) {
+                        TextButton(onClick = { vm.finishSetup() }, shapes = ButtonDefaults.shapes()) {
+                            Text(stringResource(R.string.setup_skip))
+                        }
+                    }
+                },
             )
         },
     ) { padding ->

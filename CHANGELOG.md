@@ -70,10 +70,11 @@ is attached there.
   twice. Such a notice is skipped now, and not even a kind of message taught as money in
   makes it a record. The parser's version is raised, so the next scan reads the inbox again.
 - **The app opens only once it is set up.** "Explore first" on the welcome let Riyal open
-  with nothing read, and the setup's Skip and Back left it half taught. The welcome now has
-  one way on, allowing SMS; refused, it stays and says why, and after Android stops asking
-  it opens Android's settings instead. The setup has no Skip, and the app sends anyone
-  who has not been through it once back into it.
+  with nothing read, and Back on the setup left it with nothing checked. The welcome now
+  has one way on, allowing SMS; refused, it stays and says why, and after Android stops
+  asking it opens Android's settings instead. The setup reads the inbox and checks the
+  accounts before the app opens - its questions about messages can still be skipped -
+  and the app sends anyone who has not been through it once back into it.
 - **Search answers as you type, however you type.** Spaces before, after and between words
   no longer matter, digits can be typed in either script, a category is found by its
   English name as well as its name in the app's language, and what you type runs the way
