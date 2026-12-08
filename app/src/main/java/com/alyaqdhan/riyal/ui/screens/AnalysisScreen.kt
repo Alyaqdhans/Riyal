@@ -325,7 +325,8 @@ fun AnalysisScreen(
             Column(
                 Modifier
                     .verticalScroll(scroll)
-                    .padding(horizontal = 16.dp),
+                    // Room under the tabs, so the dates do not sit on their line.
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 PeriodBar(slice = slice, onChange = { vm.setAnalysisSlice(it) }, txns = txns)
