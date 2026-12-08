@@ -125,14 +125,15 @@ fun TransactionsScreen(vm: MainViewModel) {
     // In any of the chosen categories, touching any of the chosen accounts, and found by
     // the search. The records that count are one page and the archived ones the other, and
     // the filters, the search, the type and the order apply to both.
-    val matching = remember(txns, categoryFilter, typeFilter, accountFilter, query, accounts, placeGroups) {
+    // What each record can be found by is worked out once, not at every letter typed.
+    val index = remember(txns, accounts, placeGroups) { Stats.RecordIndex(txns, accounts, placeGroups) }
+    val matching = remember(index, categoryFilter, typeFilter, accountFilter, query) {
         val categories = categoryFilter.toSet()
-        val filtered = txns.filter { t ->
+        index.find(query).filter { t ->
             (categories.isEmpty() || t.categoryId in categories) &&
                 (typeFilter == null || t.type.name == typeFilter) &&
                 (accountFilter.isEmpty() || accountFilter.any(t::touches))
         }
-        Stats.search(filtered, query, accounts, placeGroups)
     }
     val live = remember(matching, archivedIds) { matching.filter { it.id !in archivedIds } }
     val archive = remember(matching, archivedIds) { matching.filter { it.id in archivedIds } }

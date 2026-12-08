@@ -74,6 +74,12 @@ is attached there.
   one way on, allowing SMS; refused, it stays and says why, and after Android stops asking
   it opens Android's settings instead. The setup has no Skip, and the app sends anyone
   who has not been through it once back into it.
+- **Search answers as you type, however you type.** Spaces before, after and between words
+  no longer matter, digits can be typed in either script, a category is found by its
+  English name as well as its name in the app's language, and what you type runs the way
+  it is written - English left to right even in the Arabic app. Transactions works out
+  what each record can be found by once, instead of again at every letter, so a long
+  history answers at once.
 - Version 1.8.6 (versionCode 14). The parser's version is 14.
 
 ## 1.8.5 — 2026-11-09

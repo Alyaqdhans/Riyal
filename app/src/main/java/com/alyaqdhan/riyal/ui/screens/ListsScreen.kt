@@ -2,6 +2,7 @@
 
 package com.alyaqdhan.riyal.ui.screens
 
+import com.alyaqdhan.riyal.data.Stats
 import com.alyaqdhan.riyal.ui.compose.moneyEvidence
 import com.alyaqdhan.riyal.data.SenderEvidence
 import androidx.annotation.DrawableRes
@@ -200,22 +201,21 @@ private fun KeywordsList(vm: MainViewModel, tour: SwipeTour?, search: TextFieldS
     val accounts by vm.accounts.collectAsState()
     var adding by remember { mutableStateOf(false) }
     val samples = remember(templates) { templates.associateBy { it.key } }
-    val query = search.text.toString().trim()
+    val query = Stats.searchKey(search.text.toString())
     val searching = query.isNotEmpty()
     // A keyword by its words or its category; a taught kind by its message or its sender.
     val taught = remember(labels, samples, query) {
         labels.entries.sortedByDescending { it.value.atMillis }.filter { (key, _) ->
             val sample = samples[key]
-            listOfNotNull(key, sample?.sampleBody, sample?.sender).any { it.contains(query, ignoreCase = true) }
+            listOfNotNull(key, sample?.sampleBody, sample?.sender).any { query in Stats.searchKey(it) }
         }
     }
     val sortedRules = remember(rules, query) {
         rules.sortedBy { it.pattern }.filter {
-            it.pattern.contains(query, ignoreCase = true) ||
-                Categories.byId(it.categoryId).name.contains(query, ignoreCase = true)
+            query in Stats.searchKey(it.pattern) || query in Stats.searchKey(Categories.byId(it.categoryId).name)
         }
     }
-    val asked = remember(askEachTime, query) { askEachTime.sorted().filter { it.contains(query, ignoreCase = true) } }
+    val asked = remember(askEachTime, query) { askEachTime.sorted().filter { query in Stats.searchKey(it) } }
     // The tour plays on the first entry, whichever list it heads.
     val touring = sortedRules.firstOrNull()?.let { "rule-" + it.pattern + "-" + it.categoryId }
         ?: asked.firstOrNull()?.let { "ask-$it" }
@@ -351,7 +351,8 @@ private fun SendersList(vm: MainViewModel, search: TextFieldState) {
     var confirming by remember { mutableStateOf<String?>(null) }
     val rows = remember(senders, accounts, ignored, added) { SenderLists.rows(senders, accounts, ignored, added) }
     val shown = remember(rows, query) {
-        if (query.isBlank()) rows else rows.filter { it.sender.contains(query.trim(), ignoreCase = true) }
+        val q = Stats.searchKey(query)
+        if (q.isEmpty()) rows else rows.filter { q in Stats.searchKey(it.sender) }
     }
 
     val list = rememberLazyListState()
@@ -473,15 +474,15 @@ private fun SenderRow(row: SenderLists.Row, money: SenderEvidence?, onChoose: (S
 private fun IgnoredList(vm: MainViewModel, tour: SwipeTour?, search: TextFieldState, onFindSender: () -> Unit) {
     val ignored by vm.ignoredSenders.collectAsState()
     val muted by vm.muted.collectAsState()
-    val query = search.text.toString().trim()
+    val query = Stats.searchKey(search.text.toString())
     val searching = query.isNotEmpty()
     val senders = remember(ignored, query) {
-        ignored.sortedBy { it.lowercase() }.filter { it.contains(query, ignoreCase = true) }
+        ignored.sortedBy { it.lowercase() }.filter { query in Stats.searchKey(it) }
     }
     // A dismissed kind by its message or its sender.
     val kinds = remember(muted, query) {
         muted.sortedByDescending { it.at }.filter { kind ->
-            listOf(kind.sample, kind.template, kind.sender).any { it.contains(query, ignoreCase = true) }
+            listOf(kind.sample, kind.template, kind.sender).any { query in Stats.searchKey(it) }
         }
     }
     val (container, content) = MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer

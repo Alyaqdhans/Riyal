@@ -386,8 +386,8 @@ object Stats {
          * empty query matches every place.
          */
         fun matches(query: String): Boolean {
-            val q = query.trim()
-            return name.contains(q, ignoreCase = true) || mergedFrom.any { it.contains(q, ignoreCase = true) }
+            val q = searchKey(query)
+            return q in searchKey(name) || mergedFrom.any { q in searchKey(it) }
         }
     }
 
@@ -497,28 +497,72 @@ object Stats {
         query: String,
         accounts: List<Account> = emptyList(),
         groups: List<PlaceGroup> = emptyList(),
-    ): List<Txn> {
-        val q = Numerals.latin(query).trim()
-        if (q.isEmpty()) return txns
-        val names = accounts.associate { it.id to it.displayName }
-        val into = membersOf(groups)
-        // A figure as it is written plainly ("1234.5"), so the grouping a row shows does
-        // not stand in its way.
-        val figure = q.replace(",", "").takeIf { s -> s.any(Char::isDigit) && s.all { it.isDigit() || it == '.' } }
-        fun has(text: String?) = text != null && text.contains(q, ignoreCase = true)
-        fun amounts(t: Txn) = listOfNotNull(
-            Money.toMajor(t.amountMinor, t.currency),
-            t.originalAmountMinor?.let { minor -> t.originalCurrency?.let { Money.toMajor(minor, it) } },
-        )
-        return txns.filter { t ->
-            val place = t.merchant?.takeIf { it.isNotBlank() }
-            has(place) ||
-                (place != null && has(into[UserRule.patternOf(place)]?.name)) ||
-                has(Categories.byId(t.categoryId).name) ||
-                has(t.fromAccountId?.let(names::get)) ||
-                has(t.toAccountId?.let(names::get)) ||
-                has(t.sender) ||
-                (figure != null && amounts(t).any { it.toPlainString().contains(figure) })
+    ): List<Txn> = RecordIndex(txns, accounts, groups).find(query)
+
+    private val spaces = Regex("\\s+")
+
+    /**
+     * What a search compares: Latin digits, lower case, and one space between words with
+     * none around them, so "  example   cafe " finds Example Cafe and "١٢٫٥" finds 12.500.
+     */
+    fun searchKey(text: String): String = Numerals.latin(text).lowercase().replace(spaces, " ").trim()
+
+    /**
+     * Every record's searchable words, worked out once: what its row says - the place, or
+     * the name the places merged into it go by; the category, in the app's language and in
+     * English; either account; the sender - and its amounts written plainly. A search only
+     * looks for the query in them, so a list of thousands answers each letter at once
+     * instead of working every record out again for it.
+     */
+    class RecordIndex(
+        private val txns: List<Txn>,
+        accounts: List<Account> = emptyList(),
+        groups: List<PlaceGroup> = emptyList(),
+    ) {
+        private val words: Array<String>
+        private val figures: Array<String>
+
+        init {
+            val names = accounts.associate { it.id to it.displayName }
+            val into = membersOf(groups)
+            val english = Categories.BUILTIN.associate { it.id to it.name }
+            words = Array(txns.size) { i ->
+                val t = txns[i]
+                val place = t.merchant?.takeIf { it.isNotBlank() }
+                searchKey(
+                    listOfNotNull(
+                        place,
+                        place?.let { into[UserRule.patternOf(it)]?.name },
+                        Categories.byId(t.categoryId).name,
+                        english[t.categoryId],
+                        t.fromAccountId?.let(names::get),
+                        t.toAccountId?.let(names::get),
+                        t.sender,
+                    ).joinToString(SEPARATOR)
+                )
+            }
+            figures = Array(txns.size) { i ->
+                val t = txns[i]
+                listOfNotNull(
+                    Money.toMajor(t.amountMinor, t.currency),
+                    t.originalAmountMinor?.let { minor -> t.originalCurrency?.let { Money.toMajor(minor, it) } },
+                ).joinToString(SEPARATOR) { it.toPlainString() }
+            }
+        }
+
+        /** The records [query] finds; all of them for a blank one. */
+        fun find(query: String): List<Txn> {
+            val q = searchKey(query)
+            if (q.isEmpty()) return txns
+            // A figure as it is written plainly ("1234.5"), so the grouping a row shows
+            // does not stand in its way.
+            val figure = q.replace(",", "").takeIf { s -> s.any(Char::isDigit) && s.all { it.isDigit() || it == '.' } }
+            return txns.filterIndexed { i, _ -> q in words[i] || (figure != null && figure in figures[i]) }
+        }
+
+        private companion object {
+            /** Between one field and the next, so a search never matches across two. */
+            const val SEPARATOR = "\u0001"
         }
     }
 
