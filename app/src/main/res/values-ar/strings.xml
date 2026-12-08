@@ -164,6 +164,17 @@
     <string name="set_rescan_detail">قراءة صندوق الوارد كاملًا من جديد وإعادة بناء سجلاتك</string>
     <string name="set_categories_detail">تصنيفاتك، وما تعلّمه ريال</string>
     <string name="set_budget_detail">خطط إنفاقك لكل تصنيف، وتظهر في الرئيسية</string>
+    <string name="set_deleted">المحذوفات</string>
+    <string name="set_deleted_detail">استرجع حسابًا أو سجلًا أو مرسلًا أزلته</string>
+    <string name="deleted_title">المحذوفات</string>
+    <string name="deleted_accounts">الحسابات</string>
+    <string name="deleted_records">السجلات</string>
+    <string name="deleted_senders">المرسلون الذين تجاهلتهم</string>
+    <string name="deleted_when">حُذف %1$s</string>
+    <string name="deleted_empty_title">لا شيء محذوف</string>
+    <string name="deleted_empty_body">الحسابات والسجلات التي تحذفها، والمرسلون الذين تتجاهلهم، تنتظر هنا لاسترجاعها.</string>
+    <string name="log_record_restored">استُرجع سجل بمبلغ %1$s من %2$s</string>
+    <string name="log_account_restored">استُرجع الحساب %1$s</string>
     <string name="set_lists">القوائم</string>
     <string name="set_lists_detail">الكلمات والمرسلون وما يُتجاهَل</string>
     <string name="lists_tab_keywords">الكلمات</string>

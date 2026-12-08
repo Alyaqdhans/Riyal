@@ -101,6 +101,11 @@ is attached there.
   from the same bank for the same amount, within a week either way, since banks send the
   reversal before the payment as often as after - and the payment counts towards nothing.
   Transactions shows it marked Reversed, and its sheet says when the bank took it back.
+- **Deleted things can be brought back.** A record removed with a swipe, an account
+  deleted - by itself or with a sender said not to be a bank - and a sender ignored were
+  gone for good once the notice had gone. Settings › Deleted lists them, each with
+  Restore: a record comes back at once, an account comes back with its records pointing
+  at it again, and the sender it was deleted with is read again.
 - Version 1.8.6 (versionCode 14). The parser's version is 14.
 
 ## 1.8.5 — 2026-11-09

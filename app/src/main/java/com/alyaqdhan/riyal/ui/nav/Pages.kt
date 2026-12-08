@@ -1,5 +1,6 @@
 package com.alyaqdhan.riyal.ui.nav
 
+import com.alyaqdhan.riyal.ui.screens.DeletedScreen
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.net.toUri
 import android.provider.Settings
@@ -167,6 +168,16 @@ class CategoriesActivity : PageActivity() {
             onOpenCategory = { id, slice -> openCategory(this, id, slice) },
             onOpenLists = { openPage(ListsActivity::class.java) },
         )
+    }
+}
+
+/** Settings › Deleted: accounts, records and senders removed, to be brought back. */
+class DeletedActivity : PageActivity() {
+    override val layout get() = R.layout.activity_deleted
+
+    @Composable
+    override fun Page() {
+        DeletedScreen(vm, onBack = { finish() })
     }
 }
 

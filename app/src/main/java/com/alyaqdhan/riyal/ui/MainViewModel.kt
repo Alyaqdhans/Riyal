@@ -1,5 +1,7 @@
 package com.alyaqdhan.riyal.ui
 
+import com.alyaqdhan.riyal.data.BinAccount
+import com.alyaqdhan.riyal.data.BinRecord
 import com.alyaqdhan.riyal.data.TemplateLabel
 import com.alyaqdhan.riyal.data.TemplateFields
 import com.alyaqdhan.riyal.data.SenderEvidence
@@ -902,6 +904,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             Money.format(txn.amountMinor, txn.currency),
         )
         Verbose.flush()
+    }
+
+    /** Records removed and accounts deleted, to be brought back (Settings › Deleted). */
+    val bin = store.bin
+    val binAccounts = store.binAccounts
+
+    fun restoreRecord(entry: BinRecord) = viewModelScope.launch(Dispatchers.IO) {
+        store.restoreRecord(entry)
+        Verbose.info(R.string.log_record_restored, Money.format(entry.shown.amountMinor, entry.shown.currency), entry.shown.sender)
+        Verbose.flush()
+    }
+
+    /**
+     * A deleted account back. Deleted with a sender said not to be a bank, the sender is
+     * read again too, or the account would never hear from it.
+     */
+    fun restoreAccount(entry: BinAccount) = viewModelScope.launch(Dispatchers.IO) {
+        val senders = entry.account.senderIds.mapTo(HashSet()) { it.trim().lowercase() }
+        val wasIgnored = prefs.excludedSenders.any { it.trim().lowercase() in senders }
+        if (wasIgnored) {
+            prefs.excludedSenders = prefs.excludedSenders.filterNot { it.trim().lowercase() in senders }.toSet()
+            refreshSenderLists()
+        }
+        store.restoreAccount(entry)
+        Verbose.info(R.string.log_account_restored, entry.account.displayName)
+        Verbose.flush()
+        if (wasIgnored) readAgainSoon()
     }
 
     fun ignoreTxn(txn: Txn) = viewModelScope.launch(Dispatchers.IO) {

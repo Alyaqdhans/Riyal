@@ -154,6 +154,12 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
     private val _archivedIds = MutableStateFlow<Set<String>>(emptySet())
     val archivedIds: StateFlow<Set<String>> = _archivedIds
 
+    /** Records removed and accounts deleted, kept to be brought back (Settings › Deleted). */
+    private val _bin = MutableStateFlow<List<BinRecord>>(emptyList())
+    val bin: StateFlow<List<BinRecord>> = _bin
+    private val _binAccounts = MutableStateFlow<List<BinAccount>>(emptyList())
+    val binAccounts: StateFlow<List<BinAccount>> = _binAccounts
+
     /** Payments the bank took back, as the scans found them ([Reversals]). */
     private val _reversals = MutableStateFlow<List<Reversal>>(emptyList())
 
@@ -589,6 +595,18 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
      * the money still moved, we just no longer know which account it moved through.
      */
     suspend fun deleteAccount(id: String) = mutex.withLock {
+        // Kept to be brought back, with the records that pointed at it.
+        _accounts.value.firstOrNull { it.id == id }?.let { gone ->
+            val links = rawTxns.mapNotNull { t ->
+                when (id) {
+                    t.fromAccountId -> t.id to true
+                    t.toAccountId -> t.id to false
+                    else -> null
+                }
+            }
+            _binAccounts.value = listOf(BinAccount(gone, System.currentTimeMillis(), links)) +
+                _binAccounts.value.filter { it.account.id != id }
+        }
         _accounts.value = _accounts.value.filter { it.id != id }
         rawTxns = rawTxns.map {
             when (id) {
@@ -752,6 +770,11 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         // A confirmed transfer stands for two messages; ignoring it must ignore both.
         txn.legIds.forEach { if (!txn.manual) ignored.add(it) }
         val gone = (txn.legIds + txn.id).toSet()
+        // Kept to be brought back: the record as it was shown, and what it was made of.
+        _bin.value = (
+            listOf(BinRecord(txn, rawTxns.filter { it.id in gone }, System.currentTimeMillis())) +
+                _bin.value.filter { it.shown.id != txn.id }
+            ).take(BIN_SIZE)
         gone.forEach { manualTransfers.remove(it) }
         rawTxns = rawTxns.filter { it.id !in gone }
         recomputeTxnsLocked()
@@ -1003,6 +1026,37 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         persistLocked()
     }
 
+    /**
+     * A removed record back: its message is read again from now on, and the record is
+     * there at once rather than at the next scan that happens to reach its message.
+     */
+    suspend fun restoreRecord(entry: BinRecord) = mutex.withLock {
+        val ids = (entry.raw.map { it.id } + entry.shown.id + entry.shown.legIds).toSet()
+        ignored.removeAll(ids)
+        val have = rawTxns.mapTo(HashSet()) { it.id }
+        rawTxns = (rawTxns + entry.raw.filter { it.id !in have }).sortedByDescending { it.atMillis }
+        _bin.value = _bin.value.filter { it.shown.id != entry.shown.id }
+        recomputeTxnsLocked()
+        persistLocked()
+    }
+
+    /** A deleted account back, and the records it had point at it again where they point nowhere. */
+    suspend fun restoreAccount(entry: BinAccount) = mutex.withLock {
+        val id = entry.account.id
+        if (_accounts.value.none { it.id == id }) _accounts.value = _accounts.value + entry.account
+        val links = entry.links.toMap()
+        rawTxns = rawTxns.map { t ->
+            when (links[t.id]) {
+                true -> if (t.fromAccountId == null) t.copy(fromAccountId = id) else t
+                false -> if (t.toAccountId == null) t.copy(toAccountId = id) else t
+                null -> t
+            }
+        }
+        _binAccounts.value = _binAccounts.value.filter { it.account.id != id }
+        recomputeTxnsLocked()
+        persistLocked()
+    }
+
     /** A record added from Review taken back: it goes, and its message is waiting again. */
     suspend fun unresolveReview(reviewId: String, txnId: String) = mutex.withLock {
         rawTxns = rawTxns.filter { it.id != txnId }
@@ -1052,6 +1106,8 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         _deferredIds.value = emptySet()
         manualTransfers.clear()
         ignored.clear()
+        _bin.value = emptyList()
+        _binAccounts.value = emptyList()
     }
 
     /** The store's file as it stands now, for [Backup.write]. */
@@ -1175,6 +1231,8 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
             root.optJSONArray("ignored")?.let { a ->
                 for (i in 0 until a.length()) ignored.add(a.getString(i))
             }
+            _bin.value = root.optJSONArray("bin").toListOf(::binRecordFromJson)
+            _binAccounts.value = root.optJSONArray("binAccounts").toListOf(::binAccountFromJson)
             val labels = root.optJSONObject("labels")?.let { o ->
                 buildMap {
                     for (key in o.keys()) {
@@ -1276,6 +1334,8 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
                 }
             })
             root.put("ignored", JSONArray().apply { ignored.forEach { put(it) } })
+            root.put("bin", JSONArray().apply { _bin.value.forEach { put(binRecordToJson(it)) } })
+            root.put("binAccounts", JSONArray().apply { _binAccounts.value.forEach { put(binAccountToJson(it)) } })
             root.put("archivedTxns", JSONArray().apply { archived.forEach { put(it) } })
             root.put("deferred", JSONArray().apply { deferred.forEach { put(it) } })
             root.put("skeleton", Skeleton.VERSION)
@@ -1482,6 +1542,30 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         provenIn = o.optInt("pin"),
     )
 
+    private fun binRecordToJson(b: BinRecord) = JSONObject().apply {
+        put("at", b.atMillis)
+        put("shown", txnToJson(b.shown))
+        put("raw", JSONArray().apply { b.raw.forEach { put(txnToJson(it)) } })
+    }
+
+    private fun binRecordFromJson(o: JSONObject) = BinRecord(
+        shown = txnFromJson(o.getJSONObject("shown")),
+        raw = o.optJSONArray("raw").toListOf(::txnFromJson),
+        atMillis = o.optLong("at"),
+    )
+
+    private fun binAccountToJson(b: BinAccount) = JSONObject().apply {
+        put("at", b.atMillis)
+        put("acc", accountToJson(b.account))
+        put("links", JSONArray().apply { b.links.forEach { (id, out) -> put(id + if (out) "|f" else "|t") } })
+    }
+
+    private fun binAccountFromJson(o: JSONObject) = BinAccount(
+        account = accountFromJson(o.getJSONObject("acc")),
+        atMillis = o.optLong("at"),
+        links = o.optJSONArray("links").toStringSet().map { it.substringBeforeLast('|') to it.endsWith("|f") },
+    )
+
     private fun reversalToJson(r: Reversal) = JSONObject().apply {
         put("id", r.id); put("s", r.sender); put("at", r.atMillis); put("a", r.amountMinor); put("c", r.currency)
     }
@@ -1581,6 +1665,9 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() }
 
     private companion object {
+        /** The most removed records kept to be brought back; the oldest go first. */
+        const val BIN_SIZE = 500
+
         /** Bumped for accounts + transfer types + dated budgets; older files are discarded. */
         const val SCHEMA_VERSION = 2
 

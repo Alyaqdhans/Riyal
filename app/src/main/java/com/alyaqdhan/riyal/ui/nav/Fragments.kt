@@ -199,6 +199,7 @@ class SettingsFragment : ScreenFragment(R.layout.fragment_settings) {
             onOpenAccounts = { openTab(Tab.ACCOUNTS) },
             onOpenCategories = { open(CategoriesActivity::class.java) },
             onOpenLists = { open(ListsActivity::class.java) },
+            onOpenDeleted = { open(DeletedActivity::class.java) },
             onOpenUpdates = { open(UpdatesActivity::class.java) },
             onOpenSetup = { open(SetupActivity::class.java) },
             onWipe = {

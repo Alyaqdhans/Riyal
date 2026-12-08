@@ -164,6 +164,17 @@
     <string name="set_rescan_detail">Read the whole inbox again and rebuild your records</string>
     <string name="set_categories_detail">Your categories, and what Riyal has learned</string>
     <string name="set_budget_detail">Plan spending per category, shown on Home</string>
+    <string name="set_deleted">Deleted</string>
+    <string name="set_deleted_detail">Bring back an account, record or sender you removed</string>
+    <string name="deleted_title">Deleted</string>
+    <string name="deleted_accounts">Accounts</string>
+    <string name="deleted_records">Records</string>
+    <string name="deleted_senders">Senders you ignored</string>
+    <string name="deleted_when">Deleted %1$s</string>
+    <string name="deleted_empty_title">Nothing deleted</string>
+    <string name="deleted_empty_body">Accounts and records you delete, and senders you ignore, wait here to be brought back.</string>
+    <string name="log_record_restored">brought back a record of %1$s from %2$s</string>
+    <string name="log_account_restored">brought back the account %1$s</string>
     <string name="set_lists">Lists</string>
     <string name="set_lists_detail">Keywords, senders, and what is ignored</string>
     <string name="lists_tab_keywords">Keywords</string>

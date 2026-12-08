@@ -106,6 +106,7 @@ fun SettingsScreen(
     onOpenAccounts: () -> Unit,
     onOpenCategories: () -> Unit,
     onOpenLists: () -> Unit,
+    onOpenDeleted: () -> Unit,
     onExport: () -> Unit,
     onBackup: () -> Unit,
     onRestore: () -> Unit,
@@ -284,6 +285,12 @@ fun SettingsScreen(
                 stringResource(R.string.set_lists),
                 stringResource(R.string.set_lists_detail),
                 onClick = onOpenLists,
+            )
+            NavRow(
+                R.drawable.ic_sym_delete,
+                stringResource(R.string.set_deleted),
+                stringResource(R.string.set_deleted_detail),
+                onClick = onOpenDeleted,
             )
             SwitchRow(
                 R.drawable.ic_sym_savings,
