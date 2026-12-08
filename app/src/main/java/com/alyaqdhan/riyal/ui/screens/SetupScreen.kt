@@ -132,13 +132,6 @@ fun SetupScreen(vm: MainViewModel, onFinished: () -> Unit) {
                     }
                     Text(stringResource(R.string.setup_step_of, index, 3))
                 },
-                // Skipping is about the whole step, so it sits with the step's name, out of
-                // the way of the answers at the bottom.
-                actions = {
-                    if (step == SetupStep.QUESTIONS) {
-                        TextButton(onClick = { vm.finishSetup() }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.setup_skip)) }
-                    }
-                },
             )
         },
     ) { padding ->

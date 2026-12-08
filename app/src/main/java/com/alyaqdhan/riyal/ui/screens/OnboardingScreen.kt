@@ -2,6 +2,7 @@
 
 package com.alyaqdhan.riyal.ui.screens
 
+import androidx.compose.material3.CardDefaults
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,13 +56,19 @@ private val ANSWERS_CLEARANCE = 104.dp
  * answered once: "from today" is a moment, and by the time you have found Settings that
  * moment has passed.
  *
- * The two answers float over the page as buttons, as the Add button floats over the
- * tabs, rather than sitting in a bar of their own along the bottom.
+ * There is one way on: allowing it. Riyal builds everything from those messages, so a
+ * look around first showed nothing true; and when the answer is no, the page stays and
+ * says why, with Android's settings a tap away once it stops asking itself. The answer
+ * floats over the page, as the Add button floats over the tabs.
  */
 @Composable
 fun OnboardingScreen(
+    /** The permission was refused. */
+    denied: Boolean,
+    /** Android will still ask; after a second no, only its settings page can allow it. */
+    canAsk: Boolean,
     onGrant: (ScanHistory) -> Unit,
-    onSkip: (ScanHistory) -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     var history by rememberSaveable { mutableStateOf(ScanHistory.ALL) }
     Scaffold { padding ->
@@ -131,6 +138,20 @@ fun OnboardingScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 12.dp),
                 )
+                if (denied) {
+                    Spacer(Modifier.height(16.dp))
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            stringResource(R.string.onboarding_denied),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                }
             }
             }
 
@@ -142,17 +163,13 @@ fun OnboardingScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val toSettings = denied && !canAsk
                 ExtendedFloatingActionButton(
-                    onClick = { onSkip(history) },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.primary,
-                    icon = { Icon(painterResource(R.drawable.ic_nav_home), contentDescription = null) },
-                    text = { Text(stringResource(R.string.onboarding_explore)) },
-                )
-                ExtendedFloatingActionButton(
-                    onClick = { onGrant(history) },
+                    onClick = { if (toSettings) onOpenSettings() else onGrant(history) },
                     icon = { Icon(painterResource(R.drawable.ic_sym_lock), contentDescription = null) },
-                    text = { Text(stringResource(R.string.onboarding_allow)) },
+                    text = {
+                        Text(stringResource(if (toSettings) R.string.onboarding_open_settings else R.string.onboarding_allow))
+                    },
                 )
             }
         }

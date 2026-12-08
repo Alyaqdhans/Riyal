@@ -127,7 +127,6 @@
     <string name="setup_read_as">Riyal read it as</string>
     <string name="setup_what_was_it">What was it?</string>
     <string name="setup_save_answer">Save answer</string>
-    <string name="setup_skip">Skip</string>
     <string name="setup_no">No</string>
     <string name="setup_yes">Yes</string>
     <string name="setup_kind_transfer">Between my accounts</string>
@@ -372,8 +371,9 @@
     <string name="onboarding_promise_control_title">You\'re in control</string>
     <string name="onboarding_promise_control_detail">Anything unclear is yours to decide, every step logged.</string>
     <string name="onboarding_history_question">How far back should it read?</string>
+    <string name="onboarding_denied">Riyal builds your records from your bank\'s messages, so it can\'t start without reading them. They never leave this phone.</string>
+    <string name="onboarding_open_settings">Open settings</string>
     <string name="onboarding_allow">Allow SMS &amp; scan</string>
-    <string name="onboarding_explore">Explore first</string>
 
     <string name="history_all">All</string>
     <string name="history_year">1 year</string>

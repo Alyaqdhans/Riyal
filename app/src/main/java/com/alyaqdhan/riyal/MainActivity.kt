@@ -2,6 +2,7 @@
 
 package com.alyaqdhan.riyal
 
+import com.alyaqdhan.riyal.ui.nav.SetupActivity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -101,6 +102,21 @@ class MainActivity : AppCompatActivity() {
         // and the setup after it, are done.
         if (!vm.prefs.onboardingDone) {
             startActivity(Intent(this, OnboardingActivity::class.java))
+            finish()
+            return
+        }
+        // Nor do they open before the setup has been through once: without the user's
+        // banks taught there is nothing true to show. Without the permission there is
+        // nothing to set up either, and asking for it again is the welcome's.
+        if (!vm.prefs.setupDone) {
+            vm.refreshPermission()
+            startActivity(
+                if (vm.hasSmsPermission.value) {
+                    Intent(this, SetupActivity::class.java).putExtra(SetupActivity.EXTRA_FIRST_RUN, true)
+                } else {
+                    Intent(this, OnboardingActivity::class.java)
+                }
+            )
             finish()
             return
         }

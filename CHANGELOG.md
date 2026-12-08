@@ -69,6 +69,11 @@ is attached there.
   account sends the credit in a message of its own, so recording both counted the money
   twice. Such a notice is skipped now, and not even a kind of message taught as money in
   makes it a record. The parser's version is raised, so the next scan reads the inbox again.
+- **The app opens only once it is set up.** "Explore first" on the welcome let Riyal open
+  with nothing read, and the setup's Skip and Back left it half taught. The welcome now has
+  one way on, allowing SMS; refused, it stays and says why, and after Android stops asking
+  it opens Android's settings instead. The setup has no Skip, and the app sends anyone
+  who has not been through it once back into it.
 - Version 1.8.6 (versionCode 14). The parser's version is 14.
 
 ## 1.8.5 — 2026-11-09
