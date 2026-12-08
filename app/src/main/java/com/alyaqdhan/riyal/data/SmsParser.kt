@@ -157,6 +157,14 @@ class SmsParser(
         if (notMoved != null) {
             return Result.Skipped(ParseNote(R.string.skip_not_moved, listOf(notMoved)))
         }
+        // 1c' ── news that a payment is on its way, not that money arrived: "...has been
+        // released from Example Bank by order of EXAMPLE TRADING". The bank that holds the
+        // account sends the credit in a message of its own, so recording this as well
+        // counts the money twice.
+        val notice = INFO_ONLY_WORDS.firstOrNull { wordIn(lower, it) }
+        if (notice != null) {
+            return Result.Skipped(ParseNote(R.string.skip_info_only, listOf(notice)))
+        }
 
         // 1d ── no keyword, but possibly still a transaction.
         //
@@ -200,6 +208,9 @@ class SmsParser(
     fun parseAs(rawBody: String, direction: Direction, fields: TemplateFields? = null): Result.Parsed? {
         val body = normalize(rawBody)
         val lower = body.lowercase()
+        // Not even an answer about its kind makes a notice of money on its way a record:
+        // the credit that follows is the record.
+        if (INFO_ONLY_WORDS.any { wordIn(lower, it) }) return null
         val all = findAmounts(body, lower)
         val usable = all.filter { !it.nearBalance }
         val anchor = fields?.amount?.let { all.getOrNull(it) }
@@ -740,7 +751,7 @@ class SmsParser(
          * is out of date and the inbox must be read again. Forgetting to bump it after a
          * parser fix means the fix only reaches messages that arrive afterwards.
          */
-        const val VERSION = 13
+        const val VERSION = 14
 
         /** The runs of digits in an account number, around and between its masks. */
         private val digitGroups = Regex("[0-9]{2,}")
@@ -900,6 +911,9 @@ class SmsParser(
             // asked of the user for something that was never a transaction.
             "تفعيل", "ready to collect", "ready for collection",
         )
+
+        /** A payment announced as on its way, which its own credit message will record. */
+        val INFO_ONLY_WORDS = listOf("has been released", "released from")
 
         val TRANSFER_WORDS = listOf(
             "transfer", "transferred", "trf ", "own account", "between accounts",

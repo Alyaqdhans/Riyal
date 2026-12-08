@@ -630,7 +630,7 @@ private fun ReviewCard(
                 )
             }
             // Where the money moved, asked only of a sender that holds none of your
-            // accounts: a bank writing that a payment was released to you is money arriving
+            // accounts: a bank writing that a payment reached you is money arriving
             // in an account at another bank. Left to the scan, the sender became a bank of
             // its own, with an account nobody has. "New account" is that, chosen.
             val live = remember(accounts) { accounts.filter { !it.archived } }

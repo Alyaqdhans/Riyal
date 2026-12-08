@@ -64,7 +64,12 @@ is attached there.
   which held fuel, parking, taxis and buses at once: washes, tyres, parts and garages go to
   Car & Service, and Mwasalat, buses, ferries and taxis to Public Transport. Records already
   filed by the old list are filed again on the next scan; what you chose stays yours.
-- Version 1.8.6 (versionCode 14). The parser's version is 13.
+- **A payment announced as "released" is not counted.** "...has been released from Example
+  Bank by order of EXAMPLE TRADING" says a payment is on its way; the bank holding the
+  account sends the credit in a message of its own, so recording both counted the money
+  twice. Such a notice is skipped now, and not even a kind of message taught as money in
+  makes it a record. The parser's version is raised, so the next scan reads the inbox again.
+- Version 1.8.6 (versionCode 14). The parser's version is 14.
 
 ## 1.8.5 — 2026-11-09
 

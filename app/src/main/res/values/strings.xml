@@ -1111,6 +1111,7 @@
     <string name="trace_asking">→ asking you which way it went, rather than guessing or dropping it</string>
     <string name="skip_advert">advertising, not a transaction (\"%1$s\")</string>
     <string name="skip_not_moved">no money moved (\"%1$s\")</string>
+    <string name="skip_info_only">a payment on its way, not money arriving: its credit comes in a message of its own (\"%1$s\")</string>
     <string name="skip_no_kw_no_amount">no withdraw/deposit keyword, and no amount either</string>
     <string name="skip_no_kw_many_amounts">no withdraw/deposit keyword, and amounts to choose from: %1$d</string>
     <string name="skip_no_kw_unparsable">no withdraw/deposit keyword, and the amount would not parse</string>
