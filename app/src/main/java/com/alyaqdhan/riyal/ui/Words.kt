@@ -57,6 +57,7 @@ object Words {
         "Bank Nizwa" to R.string.bank_nizwa,
         "Oman Arab Bank" to R.string.bank_oman_arab,
         "Ahli Bank" to R.string.bank_ahli,
+        "Ahli Islamic" to R.string.bank_ahli_islamic,
         "Commercial Bank of Dubai" to R.string.bank_cbd,
         "Sharjah Islamic Bank" to R.string.bank_sharjah_islamic,
         "State Bank of India" to R.string.bank_sbi,
