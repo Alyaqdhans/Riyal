@@ -208,6 +208,9 @@ $env:JAVA_HOME='C:\Program Files\Android\Android Studio1\jbr'   # java on PATH i
    earlier one from the same bank whose balance it continues, and the joins make lines:
    one line is one account. A number is an account only when a line mostly quotes it and
    it recurs; other digits (the other party's account, references) route by their line.
+   At a bank that quotes balances, a number quoted once only in messages without one is a
+   reference too and founds nothing, and a minority account needs two messages on a line
+   of its own to stay (`minorityFolds`).
    An incremental scan reads back the newest stored records (`ANCHORS_PER_SENDER`) so a
    new message still finds its line. A full scan folds accounts proven to be such
    numbers into the real one (`AccountDiscovery.foreignAccounts`), and their digits stay
