@@ -9,6 +9,13 @@ import com.alyaqdhan.riyal.R
  */
 object Categorizer {
 
+    /**
+     * Bumped when the built-in keywords change what a record is filed under. It is in the
+     * scan's fingerprint, so the next scan reads everything again and records filed by
+     * the old list are filed by the new one; what the user chose stays theirs.
+     */
+    const val VERSION = 2
+
     data class Match(val categoryId: String, val pattern: String?, val source: ParseNote)
 
     // Order matters: earlier entries win. Keep specific words before generic ones.
@@ -29,12 +36,23 @@ object Categorizer {
         "juice" to "food", "grill" to "food", "krispy" to "food", "dunkin" to "food",
         "tim hortons" to "food", "subway" to "food", "domino" to "food", "papa john" to "food",
         "hardee" to "food", "broasted" to "food", "karak" to "food", "مطعم" to "food",
+        // car & service: what the car costs beyond its fuel. Before the fuel brands, since
+        // a wash or a service at a fuel station is the wash or the service.
+        "car wash" to "car", "carwash" to "car", "car care" to "car", "garage" to "car",
+        "tyre" to "car", "tyres" to "car", "tire" to "car", "spare parts" to "car",
+        "auto parts" to "car", "service center" to "car", "service centre" to "car",
+        "oil change" to "car", "غسيل سيارات" to "car", "إطارات" to "car", "قطع غيار" to "car",
+        "ورشة" to "car", "صيانة سيارات" to "car",
+        // public transport: buses, ferries and taxis. "bus" is three letters, so it is a
+        // whole word, and "business" does not catch it.
+        "mwasalat" to "publictransport", "otaxi" to "publictransport", "taxi" to "publictransport",
+        "careem" to "publictransport", "uber" to "publictransport", "bus" to "publictransport",
+        "ferry" to "publictransport", "metro" to "publictransport", "مواصلات" to "publictransport",
+        "حافلة" to "publictransport",
         // transport & fuel
         "oomco" to "transport", "oman oil" to "transport", "al maha" to "transport",
         "shell" to "transport", "petrol" to "transport", "fuel" to "transport",
-        "careem" to "transport", "otaxi" to "transport", "taxi" to "transport",
-        "mwasalat" to "transport", "parking" to "transport", "وقود" to "transport",
-        "بنزين" to "transport",
+        "parking" to "transport", "وقود" to "transport", "بنزين" to "transport",
         // phone & internet
         "omantel" to "bills", "ooredoo" to "bills", "awasr" to "bills", "vodafone" to "bills",
         "renna" to "bills", "friendi" to "bills", "recharge" to "bills", "internet" to "bills",

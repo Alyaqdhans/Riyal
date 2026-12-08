@@ -118,8 +118,9 @@
     <string name="setup_not_my_bank">Not my bank</string>
     <string name="setup_not_my_bank_title">Stop reading %1$s?</string>
     <string name="setup_not_my_bank_body">Its messages will not be read again, and the accounts made from them are removed.</string>
+    <string name="setup_add_sender">Add a sender</string>
     <string name="setup_missing_title">Missing a bank?</string>
-    <string name="setup_missing_body">These senders texted you but were not read as a bank. Tap one to read its messages too.</string>
+    <string name="setup_missing_body">Add one of the senders that texted you, and its messages are read as a bank\'s too.</string>
     <string name="setup_accounts_right">Yes, these are right</string>
     <string name="setup_continue">Continue</string>
     <string name="setup_question_count" tools:ignore="PluralsCandidate">Question %1$d · about %2$d left</string>
@@ -139,6 +140,7 @@
     <string name="setup_you_said">You said: %1$s</string>
     <string name="setup_done_title">Riyal knows your banks</string>
     <string name="setup_done_body">Messages written like the ones you answered are read your way from now on. You can run this again from Settings.</string>
+    <string name="review_recorded">Added to your records</string>
     <string name="review_taught">Messages like this will be read that way from now on</string>
     <string name="review_account_into">Which account did it go into?</string>
     <string name="review_account_from">Which account did it leave?</string>
@@ -163,6 +165,17 @@
     <string name="set_rescan_detail">Read the whole inbox again and rebuild your records</string>
     <string name="set_categories_detail">Your categories, and what Riyal has learned</string>
     <string name="set_budget_detail">Plan spending per category, shown on Home</string>
+    <string name="set_deleted">Deleted</string>
+    <string name="set_deleted_detail">Bring back an account, record or sender you removed</string>
+    <string name="deleted_title">Deleted</string>
+    <string name="deleted_accounts">Accounts</string>
+    <string name="deleted_records">Records</string>
+    <string name="deleted_senders">Senders you ignored</string>
+    <string name="deleted_when">Deleted %1$s</string>
+    <string name="deleted_empty_title">Nothing deleted</string>
+    <string name="deleted_empty_body">Accounts and records you delete, and senders you ignore, wait here to be brought back.</string>
+    <string name="log_record_restored">brought back a record of %1$s from %2$s</string>
+    <string name="log_account_restored">brought back the account %1$s</string>
     <string name="set_lists">Lists</string>
     <string name="set_lists_detail">Keywords, senders, and what is ignored</string>
     <string name="lists_tab_keywords">Keywords</string>
@@ -182,6 +195,7 @@
     <string name="lists_status_bank">Read · your bank</string>
     <string name="lists_status_added">Read · you added it</string>
     <string name="lists_status_left_out">Not read · not a bank</string>
+    <string name="lists_status_advert">Not read · advertising</string>
     <string name="lists_status_phone">Not read · a phone number</string>
     <string name="lists_status_ignored">Ignored · never read</string>
     <string name="lists_choice_read">Read</string>
@@ -329,6 +343,8 @@
     <string name="row_unassigned">unassigned</string>
     <string name="row_transfer_route">%1$s → %2$s · %3$s</string>
     <string name="row_account_time">%1$s · %2$s</string>
+    <string name="row_reversed">Reversed</string>
+    <string name="sheet_reversed_note">The bank took this payment back %1$s, so it counts towards nothing.</string>
     <string name="row_not_counted">not counted</string>
     <string name="day_today">Today</string>
     <string name="day_yesterday">Yesterday</string>
@@ -372,8 +388,9 @@
     <string name="onboarding_promise_control_title">You\'re in control</string>
     <string name="onboarding_promise_control_detail">Anything unclear is yours to decide, every step logged.</string>
     <string name="onboarding_history_question">How far back should it read?</string>
+    <string name="onboarding_denied">Riyal builds your records from your bank\'s messages, so it can\'t start without reading them. They never leave this phone.</string>
+    <string name="onboarding_open_settings">Open settings</string>
     <string name="onboarding_allow">Allow SMS &amp; scan</string>
-    <string name="onboarding_explore">Explore first</string>
 
     <string name="history_all">All</string>
     <string name="history_year">1 year</string>
@@ -462,6 +479,7 @@
     <string name="bank_nizwa">Bank Nizwa</string>
     <string name="bank_oman_arab">Oman Arab Bank</string>
     <string name="bank_ahli">Ahli Bank</string>
+    <string name="bank_ahli_islamic">Ahli Islamic</string>
     <string name="bank_cbd">Commercial Bank of Dubai</string>
     <string name="bank_sharjah_islamic">Sharjah Islamic Bank</string>
     <string name="bank_sbi">State Bank of India</string>
@@ -499,6 +517,8 @@
     <string name="cat_food">Food &amp; Dining</string>
     <string name="cat_groceries">Groceries</string>
     <string name="cat_transport">Transport &amp; Fuel</string>
+    <string name="cat_car">Car &amp; Service</string>
+    <string name="cat_publictransport">Public Transport</string>
     <string name="cat_bills">Phone &amp; Internet</string>
     <string name="cat_utilities">Utilities</string>
     <string name="cat_rent">Rent</string>
@@ -634,6 +654,36 @@
     <string name="budget_delete_title">Delete this plan?</string>
     <string name="budget_delete_body">\"%1$s\" and its caps will be removed. Your transactions are untouched.</string>
     <string name="budget_bar_amounts">%1$s / %2$s</string>
+    <string name="goals_title">Goals</string>
+    <string name="set_goals_detail">Save towards an amount, shown on Home</string>
+    <string name="goals_none_title">Save towards something</string>
+    <string name="goals_none_body">Set an amount, and see how long it takes at the rate you have been saving.</string>
+    <string name="goals_add">Add a goal</string>
+    <string name="goal_new">New goal</string>
+    <string name="goal_edit">Edit goal</string>
+    <string name="goal_name">What for</string>
+    <string name="goal_target">Amount to reach</string>
+    <string name="goal_saved">Saved so far</string>
+    <string name="goal_saved_hint">What you save from now on is added to it</string>
+    <string name="goal_progress">%1$s of %2$s</string>
+    <string name="goal_reached">Reached</string>
+    <string name="goal_eta_days">About %1$s to go</string>
+    <string name="goal_eta_months">About %1$s, around %2$s</string>
+    <string name="goal_eta_salaries">About %1$s (%2$s), around %3$s</string>
+    <string name="goal_too_far">Over ten years at this rate</string>
+    <string name="goal_not_closer">Not getting closer: lately more has gone out than came in</string>
+    <string name="goal_no_pace">How long it takes shows once a full month is in your records</string>
+    <string name="goal_pace">Saving %1$s a month lately, on average</string>
+    <string name="goal_delete_title">Delete this goal?</string>
+    <string name="goal_delete_body">\"%1$s\" will be removed. Your transactions are untouched.</string>
+    <plurals name="count_goals">
+        <item quantity="one">%d goal</item>
+        <item quantity="other">%d goals</item>
+    </plurals>
+    <plurals name="count_salaries">
+        <item quantity="one">%d salary</item>
+        <item quantity="other">%d salaries</item>
+    </plurals>
 
     <string name="an_title">Analysis</string>
     <string name="an_empty_title">Nothing to analyze yet</string>
@@ -753,8 +803,8 @@
     <string name="backup_part_rules_detail">Names filed under a category without asking, names always asked about, and places merged into one</string>
     <string name="backup_part_lists">Lists</string>
     <string name="backup_part_lists_detail">Kinds of message taught or dismissed, and senders ignored or added</string>
-    <string name="backup_part_budgets">Budgets</string>
-    <string name="backup_part_budgets_detail">Your budget plans</string>
+    <string name="backup_part_budgets">Budgets and goals</string>
+    <string name="backup_part_budgets_detail">Your budget plans and savings goals</string>
     <string name="backup_part_count">%1$s · %2$d</string>
     <string name="backup_save_title">What to save</string>
     <string name="backup_save_intro">A file of categories, learned categories and lists can be given to someone else, to import beside their own.</string>
@@ -775,6 +825,31 @@
     <string name="set_no_scan_yet">No scan yet</string>
     <string name="set_last_scan">Last scan %1$s</string>
     <string name="set_status_up_to_date">Up to date</string>
+    <string name="money_title">%1$s looks like a bank or wallet</string>
+    <string name="money_evidence_moves">%1$s, and its balance moves with each one</string>
+    <string name="money_evidence_quotes">%1$s quoting a balance</string>
+    <string name="money_ask_title">Read %1$s\'s messages?</string>
+    <string name="money_ask_body">Its name doesn\'t look like a bank\'s, so its messages are left out. Read them, and its payments and balance are recorded like your bank\'s.</string>
+    <string name="money_read">Read them</string>
+    <string name="money_not_mine">Not mine</string>
+    <string name="setup_money_title">These look like a bank or wallet</string>
+    <string name="setup_money_body">Their names don\'t look like a bank\'s, but their messages quote a balance that moves with each payment. Read the ones that are yours.</string>
+    <string name="scanlog_learned_words">words learned from the kinds of message already settled: %1$d</string>
+    <string name="scanlog_learned_reads">read from learned words: %1$d</string>
+    <string name="trace_learned">its words decide it: \"%1$s\" is %2$s in your messages that balances or your answers settled</string>
+    <string name="reading_amount">The amount</string>
+    <string name="reading_balance">The balance after it</string>
+    <string name="reading_no_balance">Not in it</string>
+    <string name="reading_shop">The shop or person</string>
+    <string name="reading_no_shop">No one named</string>
+    <string name="reading_title">Read it differently</string>
+    <string name="reading_body">Pick what this message says, and every message written like it is read the same way.</string>
+    <string name="reading_wrong">Read wrong? Show Riyal</string>
+    <string name="trace_fields_taught">you showed where messages like this keep the amount, the balance or the shop</string>
+    <string name="trace_fields_learned">the balances showed which of its amounts moved and which is the balance after it</string>
+    <string name="scanlog_fields_learned">kinds of message whose amount and balance the balances placed: %1$d</string>
+    <string name="log_reading_taught">you showed where messages like this one from %1$s keep their facts</string>
+    <string name="scanlog_money_senders">left out, but they look like a bank or wallet: %1$s</string>
     <plurals name="set_status_new_messages">
         <item quantity="one">%d new message to read</item>
         <item quantity="other">%d new messages to read</item>
@@ -813,7 +888,7 @@
         <item quantity="other">%d learned</item>
     </plurals>
 
-    <string name="help_review">Messages Riyal could not read on its own. Nothing was recorded for any of them. Resolve one to record it, or dismiss it to say it was never a transaction.\n\nSome show an amount and ask only which way the money went. Those are messages whose wording your keywords do not cover yet - \"your card was used for…\" and the like. Answering records the amount as it stands, and you can adopt the word that confused it so the next one is read automatically.\n\nTransfers appear here too: two messages that look like one movement between your own accounts. Confirming a pair stops it counting as both spending and income.</string>
+    <string name="help_review">Messages Riyal could not read on its own. Nothing was recorded for any of them. Resolve one to record it, or dismiss it to say it was never a transaction.\n\nSome show an amount and ask only which way the money went. Those are messages whose wording your keywords do not cover yet - \"your card was used for…\" and the like. Answering records the amount as it stands and teaches every message written the same way, and its words help Riyal read new ones like it, from any sender.\n\nTransfers appear here too: two messages that look like one movement between your own accounts. Confirming a pair stops it counting as both spending and income.</string>
     <string name="help_needs_category">One row is one place you paid, biggest first. Filing a row files every record under it and remembers the answer, so the same place is never asked about twice.\n\nOpen a row to see its records and read the message each came from. Untick any and only the ticked ones are filed, with no rule saved: part of a name is not an answer about the name.\n\n\"Leave the rest under Other\" clears the list without answering it. Those records keep the category they fell back to, and the next scan asks again.</string>
     <string name="help_categories">Every category and what it came to in the period shown, spending and income kept apart. Open one to see its records; make your own with the button, and edit or delete the ones you made.\n\nBelow them are the names Riyal has learned: the ones it files without asking, and the ones you asked to be asked about every time.</string>
     <string name="help_accounts">The accounts Riyal found in your bank\'s own messages, and the balance each one last quoted. A balance read out of a text is a good first guess and nothing more, so open any account to set the real figure and the date it was true.\n\nAn account also carries the sender names that belong to it, which is how a message gets routed to the right balance. Archiving one keeps its records, because the money still moved.</string>
@@ -851,6 +926,8 @@
     <string name="log_budget_removed">budget removed by you: %1$s</string>
     <string name="log_budget_deleted">budget plan deleted by you: \"%1$s\"</string>
     <string name="log_budget_copied">budget plan copied by you: \"%1$s\" → \"%2$s\"</string>
+    <string name="log_goal_saved">goal saved by you: \"%1$s\", %2$s</string>
+    <string name="log_goal_deleted">goal deleted by you: \"%1$s\"</string>
     <string name="log_category_set">category set by you: \"%1$s\" → %2$s</string>
     <string name="log_rule_saved_recat">rule saved: \"%1$s\" → %2$s · re-categorized %3$s</string>
     <string name="log_filed">filed by you: %1$s from \"%2$s\" → %3$s</string>
@@ -876,6 +953,8 @@
     <string name="log_category_deleted">category deleted by you: \"%1$s\" · its transactions moved to the default category</string>
     <string name="log_review_dismissed">review item dismissed by you (%1$s, %2$s)</string>
     <string name="log_review_dismissed_smart"> · remembered: %1$s dismissed with it, future ones will be auto-dismissed (restore any time in Review)</string>
+    <string name="log_taught_undone">took back an answer about messages like this one from %1$s</string>
+    <string name="log_review_unresolved">took back the record added from %1$s\'s message; it waits in Review again</string>
     <string name="log_review_restored">review item restored by you</string>
     <string name="log_review_restored_extra"> together with %1$s, that kind is no longer auto-dismissed</string>
     <string name="log_word_out">money out</string>
@@ -955,6 +1034,8 @@
     <string name="log_setting_changed">setting changed by you: %1$s</string>
     <string name="log_note_budget_on">budget planning enabled</string>
     <string name="log_note_budget_off">budget planning disabled</string>
+    <string name="log_note_goals_on">goals enabled</string>
+    <string name="log_note_goals_off">goals disabled</string>
     <string name="log_note_scan_open_on">scan on app open enabled</string>
     <string name="log_note_scan_open_off">scan on app open disabled</string>
     <string name="log_note_scan_range">scan range → %1$s</string>
@@ -989,6 +1070,7 @@
     <string name="scanlog_more_records">…more records than this log can hold; they are all still read and counted, they are just no longer described one by one</string>
     <string name="scanlog_more_skips">…more skipped messages, muting further skip lines (counts still tallied)</string>
     <string name="scanlog_removed_bogus">removed %1$s that hold none of your accounts: %2$s</string>
+    <string name="scanlog_skip_advert_sender">%1$s · skipped (an advertising sender; add it in Settings › Lists if it\'s really a bank)</string>
     <string name="scanlog_skip_numeric">%1$s · skipped (numeric sender = personal contact; approve it in Settings if it\'s really a bank)</string>
     <string name="scanlog_skip_not_allowlisted">%1$s · skipped (sender not in your allowlist)</string>
     <string name="scanlog_skip_not_bank">%1$s · skipped (not one of your banks, so it cannot move your money)</string>
@@ -1083,6 +1165,7 @@
     <string name="trace_asking">→ asking you which way it went, rather than guessing or dropping it</string>
     <string name="skip_advert">advertising, not a transaction (\"%1$s\")</string>
     <string name="skip_not_moved">no money moved (\"%1$s\")</string>
+    <string name="skip_info_only">a payment on its way, not money arriving: its credit comes in a message of its own (\"%1$s\")</string>
     <string name="skip_no_kw_no_amount">no withdraw/deposit keyword, and no amount either</string>
     <string name="skip_no_kw_many_amounts">no withdraw/deposit keyword, and amounts to choose from: %1$d</string>
     <string name="skip_no_kw_unparsable">no withdraw/deposit keyword, and the amount would not parse</string>

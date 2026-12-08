@@ -59,6 +59,10 @@ object Categories {
         Category("food", "Food & Dining"),
         Category("groceries", "Groceries"),
         Category("transport", "Transport & Fuel"),
+        // Out of "transport", which was fuel, parking, taxis and buses at once: what the
+        // car costs beyond its fuel, and getting about without one.
+        Category("car", "Car & Service"),
+        Category("publictransport", "Public Transport"),
         // "bills" once meant telecom AND electricity/water together. Utilities moved
         // out to their own category, so the name narrowed to what is left. The id
         // stays, so every record and rule already pointing here still resolves.
@@ -158,6 +162,8 @@ object Categories {
         "food" to 0xFFFF7043.toInt(),
         "groceries" to 0xFF26A69A.toInt(),
         "transport" to 0xFF42A5F5.toInt(),
+        "car" to 0xFF3949AB.toInt(),
+        "publictransport" to 0xFF00ACC1.toInt(),
         "bills" to 0xFFFFB300.toInt(),
         "utilities" to 0xFFF9A825.toInt(),
         "rent" to 0xFF00838F.toInt(),

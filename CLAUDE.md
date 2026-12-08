@@ -94,15 +94,21 @@ Arabic, RTL), light and dark. Package `com.alyaqdhan.riyal`. GitHub: Alyaqdhans/
   inverse colours (light over a dark theme, dark over a light one), and the owner wants
   them in the theme's own, so they take its highest surface. Material 3 has no newer
   notice component.
+- **One filter, everywhere.** Accounts and categories are chosen once for the app
+  (`vm.filter`, `RecordFilter`): the same filter button (`FilterButton`) on Home,
+  Transactions and Analysis opens the same `FilterSheet`, and each screen shows what it
+  holds as chips to take off (`ActiveFilters`). One account chosen narrows the figures to
+  it (`oneAccount`), transfers included. Home's budget and goals cards are plans for
+  everything and ignore it; Transactions' kind chips are that list's own.
 - **Choices of dates are tiles** (`ui/compose/Presets.kt`: `PresetSheet`/`PresetGrid`),
   never a plain list of words. Each tile says what it covers, and all tiles are one size.
-- **Exact versions.** `androidx.compose.material3:material3:1.5.0-rc01` with
+- **Exact versions.** `androidx.compose.material3:material3:1.5.0` with
   `@OptIn(ExperimentalMaterial3Api / ExperimentalMaterial3ExpressiveApi)`. Use its
   current APIs: `ListItem(onClick | checked/onCheckedChange, …) { headline }`,
   `rememberBottomSheetState(initialValue = SheetValue.Hidden)`,
   `SelectableDropdownMenuItem` for a menu choice, and `ToggleButtonDefaults.shapesFor` /
-  `colors` instead of the deprecated forms. The owner raises it when asked; rc01 sits
-  on stable Compose 1.12 (foundation and ui 1.12.0).
+  `colors` instead of the deprecated forms. The owner raises it when asked; 1.5.0 is the
+  stable release, on stable Compose.
 - **Every string in both languages.** `res/values/strings.xml` and
   `res/values-ar/strings.xml` must keep the same names and placeholders, with Arabic
   plurals given all six forms. Never hard-code user-visible text. A label in a tight
@@ -126,10 +132,10 @@ $env:JAVA_HOME='C:\Program Files\Android\Android Studio1\jbr'   # java on PATH i
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest --console=plain
 ```
 
-- AGP 9.5.1 with built-in Kotlin 2.4.21 and the Compose compiler plugin; Gradle 9.8.2;
+- AGP 9.5.3 with built-in Kotlin 2.5.0 and the Compose compiler plugin; Gradle 9.8.2;
   compileSdk and targetSdk 37, minSdk 29. AGP only asks for KGP 2.2.10; the Compose compiler plugin's
   Kotlin BOM raises it, so `kotlinComposePlugin` is the Kotlin the app compiles with.
-- Libraries must be built for that Kotlin or older (2.4.x). A library on a newer Kotlin
+- Libraries must be built for that Kotlin or older (2.5.x). A library on a newer Kotlin
   means raising `kotlinComposePlugin` first.
 - Count the tests in `app/build/test-results` rather than trusting the exit code alone.
 - The build is kept free of warnings: compiler, Gradle (`--warning-mode all`) and
@@ -154,10 +160,13 @@ $env:JAVA_HOME='C:\Program Files\Android\Android Studio1\jbr'   # java on PATH i
 | `data/SmsReader.kt` | The one `READ_SMS` query; scans are manual or on launch, never in the background. `sendersAfter` is the only other look: who sent what is newer than the last message read, no bodies, when the app comes to the front, so Settings says "Up to date" only when it is (`vm.newMessages`) |
 | `data/SmsParser.kt` | Pure extraction: amount, currency, balance, account tail, merchant. `parse` uses word cues; `parseAs` reads a message as a known direction. **Bump `VERSION` when parsing output changes** |
 | `data/Learning.kt` | `Skeleton` (message → template key), `BalanceChain` (direction proven by balance deltas), `TemplateInference`, `Tutor` (setup questions + stopping rule) |
-| `data/ScanEngine.kt` | One pass: read → decide (taught label > balance proof > proven template > words) → accounts → records (with FX conversion) → transfers → store |
+| `data/ScanEngine.kt` | One pass: read → decide (taught label > balance proof > proven template > words > learned words) → accounts → records (with FX conversion) → transfers → store |
 | `data/Store.kt` | One JSON file, written atomically. Records, accounts, rules, labels, template stats, merged places (`PlaceGroup`, keyed by `UserRule.patternOf` so rescans keep them). **Bumping `SCHEMA_VERSION` wipes user data** |
 | `data/SenderLists.kt` | Whether each sender is read, as the scan's sender gate decides (Settings › Lists) |
+| `data/TemplateFields.kt` | Where a kind of message keeps its amount, balance and shop (`TemplateFields`), and `FieldInference`, which finds the amount and the balance from how the balance moves |
+| `data/MoneySenders.kt` | Senders the gate leaves out, judged by what they send: `SenderEvidence` (messages, ones quoting a balance, balance proofs), carried across scans in `Store.senderEvidence` |
 | `data/AccountDiscovery.kt` | Banks list, accounts proposed from messages, routing a message to an account |
+| `data/Goals.kt` | A goal (an amount, what was put by and since when) and `Goals.estimate`: saved is that plus what came in and stayed since; the wait is the rest at the average net of the last full months, in days, months and salaries |
 | `data/TransferMatcher.kt` | Pairs an expense and an income across your own accounts |
 | `data/Updates.kt` | **All network code**: GitHub releases list + APK download. `ApkInstaller.kt` hands the file to Android via FileProvider |
 | `ui/MainViewModel.kt` | One VM for every screen, owned by `RiyalApp` (`Context.riyalViewModel`): scanning, setup flow, updates, edits |
@@ -165,12 +174,16 @@ $env:JAVA_HOME='C:\Program Files\Android\Android Studio1\jbr'   # java on PATH i
 | `ui/nav/Pages.kt` | `PageActivity` and every page opened from a tab (onboarding, setup, review, categories, a category, a place, lists, updates, changelog), each with its `activity_*.xml` layout |
 | `MainActivity.kt` | The tabs, the floating toolbar (`HorizontalFloatingToolbar` + Add FAB), global dialogs (update prompt, manual add); sends a first run to `OnboardingActivity` |
 | `ui/screens/*` | Home, Transactions, Analysis (with its Places tab, `PlacesScreen.kt`: spending by shop, searched by name, each opening its records), Accounts, Settings (tabs); Setup, Review, Updates, Changelog, Categories… (pages) |
-| `ui/compose/*` | Shared pieces: `MoneyText`, `CurrencySheets`, `Indicators` (`CategoryWheel`, `ScanBar`), `Presets` (date tiles), `MenuChoice`/`ChoiceMenu` (Expressive menus with icons), `ConnectedChoice` (connected button groups), `SignGlyph` (currency signs, and icons through `MatchedIcon`, at the text's measured stroke weight), `ScrollThumb` (the thumb every scrolling list carries; it can be held and dragged, and its size follows how many items are on screen), `SwipeRow` (a swipe uncovers an action - a record's Archive/Remove, a list entry's Forget/Restore - and a tap on it confirms; `SwipeTour` shows it once; on `anchoredDraggable`), `UpdateUi`, `Sheets` (record sheet, manual entry, category chips), `BudgetSection` (Home's budget card under the net, and its editor) |
+| `ui/compose/*` | Shared pieces: `MoneyText`, `CurrencySheets`, `Indicators` (`CategoryWheel`, `ScanBar`), `Presets` (date tiles), `MenuChoice`/`ChoiceMenu` (Expressive menus with icons), `ConnectedChoice` (connected button groups), `SignGlyph` (currency signs, and icons through `MatchedIcon`, at the text's measured stroke weight), `ScrollThumb` (the thumb every scrolling list carries; it can be held and dragged, and its size follows how many items are on screen), `SwipeRow` (a swipe uncovers an action - a record's Archive/Remove, a list entry's Forget/Restore - and a tap on it confirms; `SwipeTour` shows it once; on `anchoredDraggable`), `UpdateUi`, `Sheets` (record sheet, manual entry, category chips), `BudgetSection` (Home's budget card under the net, and its editor), `GoalsSection` (Home's goals card under it, and its editor) |
 
 ## How a message is read (1.8.0+)
 
 1. Sender gate: phone numbers, senders the user excluded, and non-bank senders are
-   skipped (unless approved during setup).
+   skipped (unless approved during setup or in Lists). What the gate leaves out is still
+   looked at, never recorded (`MoneySenders`): a sender whose balance moves by exactly
+   its amounts, or whose messages mostly quote an amount and a balance, is asked about
+   (`vm.moneySenders`: Home, the setup's senders, Lists), because a wallet named for
+   itself is otherwise never read.
 2. `SmsParser.parse` extracts the facts. Messages with an amount but no direction words
    still get their facts through `parseAs`.
 3. `Skeleton.of(sender, body)` gives the template key: masks, amounts, numbers and names
@@ -180,12 +193,30 @@ $env:JAVA_HOME='C:\Program Files\Android\Android Studio1\jbr'   # java on PATH i
    A label can also carry an account (`TemplateLabel.accountId`), asked in Review when the
    sender holds none of the user's accounts: its messages route there, pass the "not your
    bank" check, and found no account for their sender (their observations carry it).
+   Where a kind keeps its facts (`TemplateFields`, `Store.fields`, by template key) -
+   which of its amounts moved (counted in the order the message quotes them,
+   `SmsParser.amountChoices`), which is the balance after it, and the shop, found from
+   the word right before it up to the word right after - wins over the parser's rules
+   (`parse`/`parseAs(fields)`). The user shows it (Review's "Read it differently", the
+   record sheet's "Read wrong?"), or `FieldInference` works it out: the pair of amounts
+   that moves the balance by exactly the amount, two times or more and no other pair as
+   often, kept only where the reader takes the kind another way. What the user showed is
+   never replaced; fields are in the fingerprint and travel with the labels in a backup.
 4. `BalanceChain` proves directions; `TemplateInference` marks templates with two or
-   more agreeing proofs and none against as *proven*, and spreads their direction.
+   more agreeing proofs and none against as *proven*, and spreads their direction. A
+   short scan merges a template's proofs with what earlier scans found
+   (`TemplateInference.merge`: the most each way), never replaces them.
+   `WordLearner` learns which words go with money out and in from the kinds already
+   settled (proven templates, and taught labels at three times the weight), and reads a
+   message nothing else settles and whose words named no direction - never a dismissed
+   kind - when it is nine-in-ten sure with one firm word; less sure, its reading is the
+   template's guess the setup asks to confirm. Rebuilt every scan, nothing stored.
 5. Accounts follow the balance, not the digits. `BalanceChain` joins each message to the
    earlier one from the same bank whose balance it continues, and the joins make lines:
    one line is one account. A number is an account only when a line mostly quotes it and
    it recurs; other digits (the other party's account, references) route by their line.
+   At a bank that quotes balances, a number quoted once only in messages without one is a
+   reference too and founds nothing.
    An incremental scan reads back the newest stored records (`ANCHORS_PER_SENDER`) so a
    new message still finds its line. A full scan folds accounts proven to be such
    numbers into the real one (`AccountDiscovery.foreignAccounts`), and their digits stay
@@ -226,7 +257,14 @@ everything.
   `MainActivity` starts fresh, and a page restored after process death checks
   `vm.setupActive` before trusting its saved state.
 - Store JSON field `alias` (account aliases) is optional like the others.
-- Bumping `Skeleton.VERSION` changes every template key. Labels are keyed by it, so
+- An amount under a riyal is written ".543 OMR" or "OMR .543", and in an Arabic message
+  also "543. OMR" (how ".543" looks right to left). `SmsParser.normalize` puts the point
+  back ("0.543") beside a currency only; a regex that needs a digit before the point
+  reads such an amount as 543 riyals.
+- Bumping `Skeleton.VERSION` changes every template key. Fields (`Store.fields`) are
+  keyed by it too and are dropped on a new shape: the balances place the learned ones
+  again, but what the user showed would be lost, so carry them over as the labels are.
+  Labels are keyed by it, so
   `Store.loadLocked` carries the previous shape's labels over (`Skeleton.carryOver`,
   through stored samples, records and Review items) and muted kinds are re-keyed from
   their sample; keep `legacyOf` producing the previous shape exactly.
@@ -243,6 +281,11 @@ everything.
   loaded at the file's default weight and varied through the paint, fallback font and
   all. Text drawn outside the theme takes the family itself (Vico's axis labels,
   Markwon's TextView and headings).
+- A payment the bank took back counts towards nothing, as an archived record does: a
+  reversal message ("...has been reversed") is skipped, but the scan keeps its amount
+  (`Store.reversals`) and `Reversals.pair` matches it to the nearest payment from the same
+  sender for the same amount within a week either side - banks send the two in either
+  order. `countedTxns` leaves the payment out; Transactions shows it marked Reversed.
 - An archived record counts towards nothing: no total, chart, budget, balance or count.
   Anything that shows a figure reads `vm.countedTxns` (`Store.countedTxns`, through
   `Stats.counted`), never `vm.txns`, which also holds the archived ones and is for the

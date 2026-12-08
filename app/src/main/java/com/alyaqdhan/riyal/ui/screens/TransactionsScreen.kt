@@ -2,9 +2,9 @@
 
 package com.alyaqdhan.riyal.ui.screens
 
+import com.alyaqdhan.riyal.ui.compose.ActiveFilters
+import com.alyaqdhan.riyal.ui.compose.FilterButton
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Badge
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilterChipDefaults
 import com.alyaqdhan.riyal.ui.compose.ScrollThumb
@@ -94,15 +94,16 @@ fun TransactionsScreen(vm: MainViewModel) {
     val accounts by vm.accounts.collectAsState()
     val categoryUse by vm.categoryUse.collectAsState()
     val askEachTime by vm.askEachTime.collectAsState()
-    // Any number of each; lists, as a screen's saved state keeps them.
-    var categoryFilter by rememberSaveable { mutableStateOf(listOf<String>()) }
+    // Accounts and categories are the app's one filter, held on Home and Analysis as here;
+    // the kind of record is this list's own.
+    val filter by vm.filter.collectAsState()
     var typeFilter by rememberSaveable { mutableStateOf<String?>(null) }
-    var accountFilter by rememberSaveable { mutableStateOf(listOf<String>()) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
     var sort by rememberSaveable { mutableStateOf(TxnSort.NEWEST.name) }
     var picker by remember { mutableStateOf<Txn?>(null) }
     val archivedIds by vm.archivedIds.collectAsState()
     val placeGroups by vm.placeGroups.collectAsState()
+    val reversed by vm.reversed.collectAsState()
     // The records' search lives in the bar: an icon until it is wanted. Like the filters,
     // it holds on both pages.
     val search = rememberTextFieldState()
@@ -125,23 +126,19 @@ fun TransactionsScreen(vm: MainViewModel) {
     // In any of the chosen categories, touching any of the chosen accounts, and found by
     // the search. The records that count are one page and the archived ones the other, and
     // the filters, the search, the type and the order apply to both.
-    val matching = remember(txns, categoryFilter, typeFilter, accountFilter, query, accounts, placeGroups) {
-        val categories = categoryFilter.toSet()
-        val filtered = txns.filter { t ->
-            (categories.isEmpty() || t.categoryId in categories) &&
-                (typeFilter == null || t.type.name == typeFilter) &&
-                (accountFilter.isEmpty() || accountFilter.any(t::touches))
-        }
-        Stats.search(filtered, query, accounts, placeGroups)
+    // What each record can be found by is worked out once, not at every letter typed.
+    val index = remember(txns, accounts, placeGroups) { Stats.RecordIndex(txns, accounts, placeGroups) }
+    val matching = remember(index, filter, typeFilter, query) {
+        index.find(query).filter { t -> filter.admits(t) && (typeFilter == null || t.type.name == typeFilter) }
     }
     val live = remember(matching, archivedIds) { matching.filter { it.id !in archivedIds } }
     val archive = remember(matching, archivedIds) { matching.filter { it.id in archivedIds } }
     val order = TxnSort.valueOf(sort)
     // How many of the sheet's choices are on, so the button can say so without
     // opening it.
-    val hiddenFilterCount = categoryFilter.size + accountFilter.size
+    val hiddenFilterCount = filter.count
     // A row names its account unless the list is down to one.
-    val showAccount = accountFilter.size != 1
+    val showAccount = filter.accounts.size != 1
     val categoriesPresent = remember(txns) {
         Categories.ALL.filter { cat -> txns.any { it.categoryId == cat.id } }
     }
@@ -216,6 +213,7 @@ fun TransactionsScreen(vm: MainViewModel) {
                                 accounts = accounts,
                                 showDate = false,
                                 showAccount = showAccount,
+                                reversed = txn.id in reversed,
                             )
                         }
                     }
@@ -234,6 +232,7 @@ fun TransactionsScreen(vm: MainViewModel) {
                             onClick = { picker = txn },
                             accounts = accounts,
                             showAccount = showAccount,
+                            reversed = txn.id in reversed,
                         )
                     }
                 }
@@ -270,18 +269,7 @@ fun TransactionsScreen(vm: MainViewModel) {
                     // that gives no sign it scrolls.
                     SortChip(current = order, onSelect = { sort = it.name })
                     // Export lives in Settings with backup; this bar is for looking.
-                    IconButton(onClick = { showFilters = true }) {
-                        BadgedBox(
-                            badge = {
-                                if (hiddenFilterCount > 0) Badge { Text(hiddenFilterCount.toString()) }
-                            },
-                        ) {
-                            Icon(
-                                painterResource(R.drawable.ic_sym_filter_list),
-                                contentDescription = stringResource(R.string.txn_filters),
-                            )
-                        }
-                    }
+                    FilterButton(hiddenFilterCount) { showFilters = true }
                 },
             )
         },
@@ -340,6 +328,14 @@ fun TransactionsScreen(vm: MainViewModel) {
                     )
                 }
             }
+            ActiveFilters(
+                accounts = accounts,
+                accountIds = filter.accounts,
+                categoryIds = filter.categories,
+                onRemoveAccount = vm::toggleFilterAccount,
+                onRemoveCategory = vm::toggleFilterCategory,
+                modifier = Modifier.padding(top = 6.dp),
+            )
             HorizontalPager(
                 state = pager,
                 modifier = Modifier.fillMaxSize(),
@@ -360,14 +356,11 @@ fun TransactionsScreen(vm: MainViewModel) {
         FilterSheet(
             categories = categoriesPresent,
             accounts = accounts,
-            selectedCategoryIds = categoryFilter.toSet(),
-            selectedAccountIds = accountFilter.toSet(),
-            onToggleCategory = { id -> categoryFilter = if (id in categoryFilter) categoryFilter - id else categoryFilter + id },
-            onToggleAccount = { id -> accountFilter = if (id in accountFilter) accountFilter - id else accountFilter + id },
-            onClearAll = {
-                categoryFilter = emptyList()
-                accountFilter = emptyList()
-            },
+            selectedCategoryIds = filter.categories,
+            selectedAccountIds = filter.accounts,
+            onToggleCategory = vm::toggleFilterCategory,
+            onToggleAccount = vm::toggleFilterAccount,
+            onClearAll = vm::clearFilter,
             onDismiss = { showFilters = false },
         )
     }
@@ -397,6 +390,12 @@ fun TransactionsScreen(vm: MainViewModel) {
                 vm.splitTransfer(txn)
                 picker = null
             },
+            onReadDifferently = { fields ->
+                vm.teachReading(txn.sender, txn.body, fields)
+                picker = null
+            },
+            reversedAt = reversed[txn.id]?.atMillis,
+            defaultCurrency = vm.prefs.defaultCurrency,
         )
     }
 }

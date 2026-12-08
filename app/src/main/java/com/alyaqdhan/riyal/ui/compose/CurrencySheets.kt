@@ -2,6 +2,7 @@
 
 package com.alyaqdhan.riyal.ui.compose
 
+import com.alyaqdhan.riyal.data.Stats
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.background
@@ -389,6 +390,6 @@ private fun RateDialog(
 
 /** Whether a search for [query] finds this currency, by its code or its name. */
 private fun CurrencyInfo.matches(query: String, context: android.content.Context): Boolean {
-    val q = query.trim()
-    return q.isEmpty() || code.contains(q, ignoreCase = true) || context.getString(name).contains(q, ignoreCase = true)
+    val q = Stats.searchKey(query)
+    return q.isEmpty() || q in Stats.searchKey(code) || q in Stats.searchKey(context.getString(name))
 }

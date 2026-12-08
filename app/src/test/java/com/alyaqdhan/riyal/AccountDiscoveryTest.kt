@@ -362,6 +362,19 @@ class AccountDiscoveryTest {
     }
 
     @Test
+    fun `a reference quoted once in a message without a balance founds no account`() {
+        // The account shows on its balance line; transfers without a balance quote
+        // references, each once.
+        val refs = listOf("1111", "2222", "3333").mapIndexed { i, ref ->
+            AccountDiscovery.Observation("BANK NIZWA", ref, "OMR", null, base + hours(10L + i), -500)
+        }
+        assertEquals(listOf("005"), AccountDiscovery.propose(oneLine + refs).map { it.last4 })
+        // Quoted again, one of them is an account after all.
+        val again = refs + AccountDiscovery.Observation("BANK NIZWA", "2222", "OMR", null, base + hours(20), -700)
+        assertEquals(listOf("005", "2222"), AccountDiscovery.propose(oneLine + again).mapNotNull { it.last4 }.sorted())
+    }
+
+    @Test
     fun `a number a few messages quote beside the bank's main one folds into it`() {
         // Two refunds said "0350" on the main account's own balance line.
         val main = AccountDiscovery.propose(oneLine).single()
@@ -562,6 +575,16 @@ class AccountDiscoveryTest {
         assertTrue(Banks.looksLikeBank("NBO"))
         assertTrue(Banks.looksLikeBank("بنك نزوى"))
         assertFalse(Banks.looksLikeBank("Talabat"))
+    }
+
+    @Test
+    fun `Ahli Islamic is read however its name is written`() {
+        for (sender in listOf("ahliislamic", "AHLIISLAMIC", "AhliIslamic", "Ahli Islamic")) {
+            assertTrue(sender, Banks.looksLikeBank(sender))
+            assertEquals(sender, "Ahli Islamic", Banks.displayName(sender))
+        }
+        // Ahli Bank itself keeps its own name.
+        assertEquals("Ahli Bank", Banks.displayName("AhliBank"))
     }
 
     @Test

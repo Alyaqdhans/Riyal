@@ -2,6 +2,18 @@
 
 package com.alyaqdhan.riyal.ui.screens
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.FilledTonalButton
+import com.alyaqdhan.riyal.ui.compose.SearchTitle
+import com.alyaqdhan.riyal.data.Stats
+import com.alyaqdhan.riyal.data.SenderLists
+import com.alyaqdhan.riyal.ui.compose.moneyEvidence
+import com.alyaqdhan.riyal.data.Banks
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.alyaqdhan.riyal.ui.compose.ScrollThumb
 import kotlinx.coroutines.launch
@@ -43,7 +55,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -130,11 +141,14 @@ fun SetupScreen(vm: MainViewModel, onFinished: () -> Unit) {
                     }
                     Text(stringResource(R.string.setup_step_of, index, 3))
                 },
-                // Skipping is about the whole step, so it sits with the step's name, out of
-                // the way of the answers at the bottom.
+                // The inbox is read and the accounts checked before the app opens, but the
+                // questions can wait: Skip ends the setup there. It is about the whole step,
+                // so it sits with the step's name, out of the way of the answers below.
                 actions = {
                     if (step == SetupStep.QUESTIONS) {
-                        TextButton(onClick = { vm.finishSetup() }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.setup_skip)) }
+                        TextButton(onClick = { vm.finishSetup() }, shapes = ButtonDefaults.shapes()) {
+                            Text(stringResource(R.string.setup_skip))
+                        }
                     }
                 },
             )
@@ -202,18 +216,25 @@ private fun AccountsStep(vm: MainViewModel) {
     val accounts by vm.accounts.collectAsState()
     val balances by vm.balances.collectAsState()
     val senders by vm.senders.collectAsState()
+    val moneySenders by vm.moneySenders.collectAsState()
     var editing by remember { mutableStateOf<Account?>(null) }
     var dropping by remember { mutableStateOf<String?>(null) }
     val live = remember(accounts) { accounts.filter { !it.archived } }
     val byBank = remember(live) {
         live.groupBy { it.senderIds.firstOrNull()?.trim().orEmpty().ifEmpty { it.bankName } }
     }
-    val missing = remember(senders, accounts) {
+    // Every sender that could be a bank the first read missed: none holding an account or
+    // offered above, and never a phone number or an advertiser. All of them, searchable,
+    // rather than the first sixteen by name - which was mostly advertisers.
+    val missing = remember(senders, accounts, moneySenders) {
         val held = accounts.flatMap { it.senderIds }.mapTo(HashSet()) { it.trim().lowercase() }
+        val money = moneySenders.mapTo(HashSet()) { it.sender.trim().lowercase() }
         senders.filter { s ->
-            s.trim().lowercase() !in held && s.any(Char::isLetter)
-        }.sorted().take(16)
+            s.trim().lowercase().let { it !in held && it !in money } && s.any(Char::isLetter) &&
+                !SenderLists.isAdvertSender(s) && !SenderLists.isPhoneNumber(s)
+        }.distinctBy { it.trim().lowercase() }.sortedBy { it.lowercase() }
     }
+    var addingSender by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
         val list = rememberLazyListState()
@@ -290,6 +311,37 @@ private fun AccountsStep(vm: MainViewModel) {
                 }
                 item(key = "div-$sender") { HorizontalDivider(Modifier.padding(horizontal = 16.dp)) }
             }
+            // Named like no bank, but their balances move with their amounts: shown first,
+            // with why, rather than as one more name among sixteen.
+            if (moneySenders.isNotEmpty()) {
+                item(key = "money") {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.setup_money_title), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            stringResource(R.string.setup_money_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                moneySenders.forEach { e ->
+                    item(key = "money-" + e.sender.lowercase()) {
+                        ListItem(
+                            leadingContent = { Icon(painterResource(R.drawable.ic_sym_wallet), contentDescription = null) },
+                            supportingContent = { Text(moneyEvidence(e)) },
+                            trailingContent = {
+                                TextButton(
+                                    onClick = {
+                                        vm.includeSender(e.sender)
+                                        vm.rereadForSetup()
+                                    },
+                                    shapes = ButtonDefaults.shapes(),
+                                ) { Text(stringResource(R.string.money_read)) }
+                            },
+                        ) { Text(Banks.displayName(e.sender)) }
+                    }
+                }
+            }
             if (missing.isNotEmpty()) {
                 item(key = "missing") {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -299,16 +351,8 @@ private fun AccountsStep(vm: MainViewModel) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            missing.forEach { sender ->
-                                AssistChip(
-                                    onClick = {
-                                        vm.includeSender(sender)
-                                        vm.rereadForSetup()
-                                    },
-                                    label = { Text(sender) },
-                                )
-                            }
+                        FilledTonalButton(onClick = { addingSender = true }, shapes = ButtonDefaults.shapes()) {
+                            Text(stringResource(R.string.setup_add_sender))
                         }
                     }
                 }
@@ -320,6 +364,18 @@ private fun AccountsStep(vm: MainViewModel) {
             icon = { Icon(painterResource(R.drawable.ic_sym_check), contentDescription = null) },
             text = { Text(stringResource(if (live.isEmpty()) R.string.setup_continue else R.string.setup_accounts_right)) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        )
+    }
+
+    if (addingSender) {
+        SenderPickerSheet(
+            senders = missing,
+            onPick = { sender ->
+                addingSender = false
+                vm.includeSender(sender)
+                vm.rereadForSetup()
+            },
+            onDismiss = { addingSender = false },
         )
     }
 
@@ -705,5 +761,52 @@ private fun DoneMark(ring: () -> Float, tick: () -> Float, modifier: Modifier) {
         part.reset()
         measure.getSegment(0f, measure.length * t, part, true)
         drawPath(part, ink, style = Stroke(width = w * 0.075f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/** Every sender that could be a bank the first read missed, searchable, one tap to read it. */
+@Composable
+private fun SenderPickerSheet(senders: List<String>, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    val search = rememberTextFieldState()
+    var searching by rememberSaveable { mutableStateOf(false) }
+    val query = Stats.searchKey(search.text.toString())
+    val shown = remember(senders, query) { if (query.isEmpty()) senders else senders.filter { query in Stats.searchKey(it) } }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
+    ) {
+        Column(Modifier.fillMaxHeight(0.9f)) {
+            Box(Modifier.padding(start = 24.dp, end = 12.dp, bottom = 8.dp)) {
+                SearchTitle(
+                    title = stringResource(R.string.setup_add_sender),
+                    searchable = true,
+                    open = searching,
+                    field = search,
+                    placeholder = stringResource(R.string.lists_search),
+                    onOpen = { searching = true },
+                    onClose = {
+                        searching = false
+                        search.clearText()
+                    },
+                    titleStyle = MaterialTheme.typography.titleLarge,
+                )
+            }
+            if (shown.isEmpty()) {
+                Text(
+                    stringResource(R.string.lists_no_match, search.text.toString().trim()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(24.dp),
+                )
+            }
+            LazyColumn {
+                items(shown, key = { it.lowercase() }) { sender ->
+                    ListItem(
+                        onClick = { onPick(sender) },
+                        leadingContent = { Icon(painterResource(R.drawable.ic_sym_sms), contentDescription = null) },
+                    ) { Text(sender) }
+                }
+            }
+        }
     }
 }

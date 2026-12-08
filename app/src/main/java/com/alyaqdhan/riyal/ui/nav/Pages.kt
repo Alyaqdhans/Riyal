@@ -1,5 +1,9 @@
 package com.alyaqdhan.riyal.ui.nav
 
+import com.alyaqdhan.riyal.ui.screens.DeletedScreen
+import androidx.compose.runtime.mutableStateOf
+import androidx.core.net.toUri
+import android.provider.Settings
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -167,6 +171,16 @@ class CategoriesActivity : PageActivity() {
     }
 }
 
+/** Settings › Deleted: accounts, records and senders removed, to be brought back. */
+class DeletedActivity : PageActivity() {
+    override val layout get() = R.layout.activity_deleted
+
+    @Composable
+    override fun Page() {
+        DeletedScreen(vm, onBack = { finish() })
+    }
+}
+
 /** Settings › Lists: keywords, senders, and what is ignored. */
 class ListsActivity : PageActivity() {
     override val layout get() = R.layout.activity_lists
@@ -215,6 +229,10 @@ class PlaceDetailActivity : PageActivity() {
 class OnboardingActivity : PageActivity() {
     override val layout get() = R.layout.activity_onboarding
 
+    /** The permission was refused, and whether Android will still ask for it itself. */
+    private val denied = mutableStateOf(false)
+    private val canAsk = mutableStateOf(true)
+
     private val requestSms = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         Verbose.info(
             if (granted) R.string.log_perm_granted_onboarding
@@ -222,21 +240,34 @@ class OnboardingActivity : PageActivity() {
         )
         Verbose.flush()
         vm.refreshPermission()
-        finishOnboarding(startScan = granted)
+        if (granted) {
+            finishOnboarding()
+        } else {
+            // There is no app without the messages, so the welcome stays and says so.
+            denied.value = true
+            canAsk.value = shouldShowRequestPermissionRationale(Manifest.permission.READ_SMS)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Back from Android's settings with the permission on: on to the setup.
+        if (denied.value && vm.hasSmsPermission.value) finishOnboarding()
     }
 
     @Composable
     override fun Page() {
         OnboardingScreen(
+            denied = denied.value,
+            canAsk = canAsk.value,
             onGrant = {
                 // Recorded before the permission dialog, because "from today" has to
                 // mean the moment you chose it, not the moment you tapped Allow.
                 chooseHistory(it)
                 requestSms.launch(Manifest.permission.READ_SMS)
             },
-            onSkip = {
-                chooseHistory(it)
-                finishOnboarding(startScan = false)
+            onOpenSettings = {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()))
             },
         )
     }
@@ -254,19 +285,10 @@ class OnboardingActivity : PageActivity() {
         Verbose.flush()
     }
 
-    /**
-     * With messages to read, onboarding hands over to the setup, which reads them and
-     * asks about them. Without, there is nothing to set up yet, so the app it is.
-     */
-    private fun finishOnboarding(startScan: Boolean) {
+    /** Onboarding hands over to the setup, which reads the messages and asks about them. */
+    private fun finishOnboarding() {
         vm.prefs.onboardingDone = true
-        startActivity(
-            if (startScan) {
-                Intent(this, SetupActivity::class.java).putExtra(SetupActivity.EXTRA_FIRST_RUN, true)
-            } else {
-                Intent(this, MainActivity::class.java)
-            }
-        )
+        startActivity(Intent(this, SetupActivity::class.java).putExtra(SetupActivity.EXTRA_FIRST_RUN, true))
         finish()
     }
 }

@@ -26,6 +26,10 @@ object Banks {
         "nizwa" to "Bank Nizwa",
         "omanarab" to "Oman Arab Bank",
         "oab" to "Oman Arab Bank",
+        // Ahli Bank's Islamic window texts as "ahliislamic", one word, where "ahli" - a
+        // short key, so only ever a whole word - cannot be found. Before "ahli", so it
+        // keeps its own name when it is written apart ("Ahli Islamic").
+        "ahliislamic" to "Ahli Islamic",
         "ahli" to "Ahli Bank",
         "hsbc" to "HSBC",
         "qnb" to "QNB",
@@ -103,8 +107,13 @@ object AccountDiscovery {
     /**
      * Bumped when the rules that tidy existing accounts change: it is in the scan's
      * fingerprint, so the next scan reads everything and the new rules see every message.
+     * A bank newly named in [Banks] bumps it too: its older messages are read only then.
+     *
+     * 7: a number quoted once in messages without a balance is a reference; the accounts
+     * earlier versions made of such numbers fold into the bank's main one on the full
+     * scan this brings ([minorityFolds]: they top no balance line of their own).
      */
-    const val VERSION = 5
+    const val VERSION = 7
 
     /** A sender as one bank, however it is spelled: case, spaces and dots set aside. */
     fun senderKey(sender: String): String = sender.lowercase().filter { it.isLetterOrDigit() }
@@ -159,7 +168,10 @@ object AccountDiscovery {
      * some messages put a reference where the account usually goes; taken at their word,
      * one Bank Nizwa account became seven. The balances decide instead: a number is an
      * account when it is what some balance line mostly quotes, and it has to come up more
-     * than once - a reference never repeats. Messages that quote no balance keep the old
+     * than once - a reference never repeats. A number in messages that quote no balance
+     * has to come up twice as well, at a bank whose balances show its accounts: a
+     * transfer quoting a reference without a balance founded an account of its own, a
+     * new one for every transfer. A bank that quotes no balance at all keeps the old
      * reading, every number an account, because nothing says otherwise.
      *
      * A sender whose numbers all appear once still has an account; its best-quoted
@@ -169,7 +181,8 @@ object AccountDiscovery {
         val counts = all.mapNotNull { it.accountNumberTail }.groupingBy { it }.eachCount()
         val onLines = all.mapNotNull { o -> o.line?.let { tops[it] } }.distinct()
         val unlined = all.filter { it.line == null }.mapNotNull { it.accountNumberTail }.distinct()
-        val tails = (onLines.filter { (counts[it] ?: 0) >= 2 } + unlined).distinct()
+        val unlinedAccounts = if (onLines.isEmpty()) unlined else unlined.filter { (counts[it] ?: 0) >= 2 }
+        val tails = (onLines.filter { (counts[it] ?: 0) >= 2 } + unlinedAccounts).distinct()
         if (tails.isNotEmpty() || onLines.isEmpty()) return tails
         return listOf(onLines.maxWith(compareBy { counts[it] ?: 0 }))
     }

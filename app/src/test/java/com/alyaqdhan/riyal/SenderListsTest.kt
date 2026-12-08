@@ -67,4 +67,15 @@ class SenderListsTest {
         assertTrue(rows[0].bank)
         assertFalse(rows[3].bank)
     }
+
+    @Test
+    fun `an advertiser is never read unless added, even under a bank's name`() {
+        assertTrue(SenderLists.isAdvertSender("AD-Example"))
+        assertTrue(SenderLists.isAdvertSender("ad_examplebank"))
+        assertEquals(Status.ADVERT, status("AD-BankMuscat"))
+        assertEquals(Status.ADDED, status("AD-Example", added = setOf("AD-Example")))
+        // A bank whose name merely starts with the letters is not one.
+        assertFalse(SenderLists.isAdvertSender("ADCB"))
+        assertFalse(SenderLists.reads("AD-BankMuscat", accounts, emptySet(), emptySet()))
+    }
 }

@@ -95,6 +95,10 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
     private val _budgets = MutableStateFlow<List<BudgetPlan>>(emptyList())
     val budgets: StateFlow<List<BudgetPlan>> = _budgets
 
+    /** Amounts saved towards, in the order they were set. */
+    private val _goals = MutableStateFlow<List<Goal>>(emptyList())
+    val goals: StateFlow<List<Goal>> = _goals
+
     /** Candidate transfers, in every state; the UI shows the pending ones. */
     private val _transfers = MutableStateFlow<List<TransferProposal>>(emptyList())
     val transfers: StateFlow<List<TransferProposal>> = _transfers
@@ -112,6 +116,14 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
     /** What the last scans learned about every kind of message they read. */
     private val _templates = MutableStateFlow<List<TemplateStat>>(emptyList())
     val templates: StateFlow<List<TemplateStat>> = _templates
+
+    /** Where kinds of message keep their facts, by template ([TemplateFields]). */
+    private val _fields = MutableStateFlow<Map<String, TemplateFields>>(emptyMap())
+    val fields: StateFlow<Map<String, TemplateFields>> = _fields
+
+    /** What the senders the gate leaves out have shown of holding money ([MoneySenders]). */
+    private val _senderEvidence = MutableStateFlow<List<SenderEvidence>>(emptyList())
+    val senderEvidence: StateFlow<List<SenderEvidence>> = _senderEvidence
 
     /** txnId → categoryId chosen by the user; reapplied after every rescan. */
     private val overrides = HashMap<String, String>()
@@ -146,14 +158,31 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
     private val _archivedIds = MutableStateFlow<Set<String>>(emptySet())
     val archivedIds: StateFlow<Set<String>> = _archivedIds
 
+    /** Records removed and accounts deleted, kept to be brought back (Settings › Deleted). */
+    private val _bin = MutableStateFlow<List<BinRecord>>(emptyList())
+    val bin: StateFlow<List<BinRecord>> = _bin
+    private val _binAccounts = MutableStateFlow<List<BinAccount>>(emptyList())
+    val binAccounts: StateFlow<List<BinAccount>> = _binAccounts
+
+    /** Payments the bank took back, as the scans found them ([Reversals]). */
+    private val _reversals = MutableStateFlow<List<Reversal>>(emptyList())
+
+    /**
+     * Payment id to the reversal that took it back. Counted in nothing, as an archived
+     * record is, but shown where it was, marked.
+     */
+    private val _reversed = MutableStateFlow<Map<String, Reversal>>(emptyMap())
+    val reversed: StateFlow<Map<String, Reversal>> = _reversed
+
     /**
      * The records that count: all of them but the archived. Every figure on every screen
      * reads this; [txns] is for what has to see an archived record, which is the archive's
      * own list, a scan, the export and a backup.
      */
     val countedTxns: StateFlow<List<Txn>> =
-        combine(_txns, _archivedIds) { txns, archived -> Stats.counted(txns, archived) }
-            .stateIn(scope, SharingStarted.Eagerly, emptyList())
+        combine(_txns, _archivedIds, _reversed) { txns, archived, reversed ->
+            Stats.counted(txns, if (reversed.isEmpty()) archived else archived + reversed.keys)
+        }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     /** Live balance per account id, the one place every screen reads a balance from. */
     val balances: StateFlow<Map<String, Long>> =
@@ -215,6 +244,9 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         summary: ScanSummary,
         examinedIds: Set<String>? = null,
         templates: List<TemplateStat> = emptyList(),
+        senderEvidence: List<SenderEvidence>? = null,
+        learnedFields: Map<String, TemplateFields> = emptyMap(),
+        reversals: List<Reversal> = emptyList(),
     ) = mutex.withLock {
         // A message answered by hand can become readable later: adopting a gate keyword
         // is exactly that, and so is a parser fix. The scan then produces a record for a
@@ -291,9 +323,27 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         } else {
             val fresh = templates.associateBy { it.key }
             val kept = _templates.value.map { old ->
-                fresh[old.key]?.let { it.copy(count = maxOf(it.count, old.count)) } ?: old
+                fresh[old.key]?.let { TemplateInference.merge(old, it) } ?: old
             }
             kept + templates.filter { t -> kept.none { it.key == t.key } }
+        }
+        // The counts move with every message a telecom sends, which is not worth writing
+        // the file for: only a sender coming to look like money, or no longer, is. Until
+        // then the counts ride along with the next write.
+        fun offered() = _senderEvidence.value.filter { it.looksLikeMoney }.mapTo(HashSet()) { it.sender.lowercase() }
+        val offeredBefore = offered()
+        if (senderEvidence != null) _senderEvidence.value = senderEvidence
+        val offeredChanged = offered() != offeredBefore
+        // What the balances placed, over what they placed before, never over what the
+        // user showed.
+        // Reversals the pass read replace their earlier selves; the rest are kept, as Review's are.
+        val beforeReversals = _reversals.value
+        _reversals.value = (reversals + ScanMerge.keepUnexamined(_reversals.value, examinedIds) { it.id })
+            .distinctBy { it.id }
+        if (_reversals.value != beforeReversals) recomputeTxnsLocked()
+        val beforeFields = _fields.value
+        if (learnedFields.isNotEmpty()) {
+            _fields.value = _fields.value + learnedFields.filterKeys { _fields.value[it]?.taught != true }
         }
         // "You'll be asked about these again next time" was the deal. This is next time.
         if (deferred.isNotEmpty()) {
@@ -313,7 +363,10 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
             _reviews.value != beforeReviews ||
             _transfers.value != beforeTransfers ||
             _senders.value != beforeSenders ||
-            _templates.value != beforeTemplates
+            _templates.value != beforeTemplates ||
+            _fields.value != beforeFields ||
+            _reversals.value != beforeReversals ||
+            offeredChanged
         if (changed) {
             persistLocked()
         } else {
@@ -368,6 +421,8 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
                 .filter { it.id !in consumed }
                 .map { t -> manualTransfers[t.id]?.let { asMarkedTransfer(t, it) } ?: t } + merged
             ).sortedByDescending { it.atMillis }
+        // After the merges: a payment that became half of a transfer is not one to take back.
+        _reversed.value = Reversals.pair(_txns.value, _reversals.value)
     }
 
     // ─────────────────────────── learning ───────────────────────────
@@ -376,6 +431,19 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
      * Teaches what a kind of message means, and with [accountId] which account its money
      * moved in. The next scan re-reads with it.
      */
+    /** The user showed where messages of [key]'s kind keep their facts. */
+    suspend fun setFields(key: String, fields: TemplateFields) = mutex.withLock {
+        _fields.value = _fields.value + (key to fields)
+        persistLocked()
+    }
+
+    /** What the user showed about a kind of message, taken back. */
+    suspend fun clearFields(key: String) = mutex.withLock {
+        if (key !in _fields.value) return@withLock
+        _fields.value = _fields.value - key
+        persistLocked()
+    }
+
     suspend fun setLabel(key: String, kind: MessageKind, accountId: String? = null) = mutex.withLock {
         _labels.value = _labels.value + (key to TemplateLabel(kind, System.currentTimeMillis(), accountId))
         persistLocked()
@@ -531,6 +599,18 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
      * the money still moved, we just no longer know which account it moved through.
      */
     suspend fun deleteAccount(id: String) = mutex.withLock {
+        // Kept to be brought back, with the records that pointed at it.
+        _accounts.value.firstOrNull { it.id == id }?.let { gone ->
+            val links = rawTxns.mapNotNull { t ->
+                when (id) {
+                    t.fromAccountId -> t.id to true
+                    t.toAccountId -> t.id to false
+                    else -> null
+                }
+            }
+            _binAccounts.value = listOf(BinAccount(gone, System.currentTimeMillis(), links)) +
+                _binAccounts.value.filter { it.account.id != id }
+        }
         _accounts.value = _accounts.value.filter { it.id != id }
         rawTxns = rawTxns.map {
             when (id) {
@@ -625,6 +705,20 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         persistLocked()
     }
 
+    // ─────────────────────────── goals ───────────────────────────
+
+    /** Saves [goal] in place of the one with its id, or after the others when it is new. */
+    suspend fun saveGoal(goal: Goal) = mutex.withLock {
+        val goals = _goals.value
+        _goals.value = if (goals.any { it.id == goal.id }) goals.map { if (it.id == goal.id) goal else it } else goals + goal
+        persistLocked()
+    }
+
+    suspend fun deleteGoal(id: String) = mutex.withLock {
+        _goals.value = _goals.value.filter { it.id != id }
+        persistLocked()
+    }
+
     // ─────────────────────────── user edits ───────────────────────────
 
     /**
@@ -694,6 +788,11 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         // A confirmed transfer stands for two messages; ignoring it must ignore both.
         txn.legIds.forEach { if (!txn.manual) ignored.add(it) }
         val gone = (txn.legIds + txn.id).toSet()
+        // Kept to be brought back: the record as it was shown, and what it was made of.
+        _bin.value = (
+            listOf(BinRecord(txn, rawTxns.filter { it.id in gone }, System.currentTimeMillis())) +
+                _bin.value.filter { it.shown.id != txn.id }
+            ).take(BIN_SIZE)
         gone.forEach { manualTransfers.remove(it) }
         rawTxns = rawTxns.filter { it.id !in gone }
         recomputeTxnsLocked()
@@ -945,6 +1044,47 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         persistLocked()
     }
 
+    /**
+     * A removed record back: its message is read again from now on, and the record is
+     * there at once rather than at the next scan that happens to reach its message.
+     */
+    suspend fun restoreRecord(entry: BinRecord) = mutex.withLock {
+        val ids = (entry.raw.map { it.id } + entry.shown.id + entry.shown.legIds).toSet()
+        ignored.removeAll(ids)
+        val have = rawTxns.mapTo(HashSet()) { it.id }
+        rawTxns = (rawTxns + entry.raw.filter { it.id !in have }).sortedByDescending { it.atMillis }
+        _bin.value = _bin.value.filter { it.shown.id != entry.shown.id }
+        recomputeTxnsLocked()
+        persistLocked()
+    }
+
+    /** A deleted account back, and the records it had point at it again where they point nowhere. */
+    suspend fun restoreAccount(entry: BinAccount) = mutex.withLock {
+        val id = entry.account.id
+        if (_accounts.value.none { it.id == id }) _accounts.value = _accounts.value + entry.account
+        val links = entry.links.toMap()
+        rawTxns = rawTxns.map { t ->
+            when (links[t.id]) {
+                true -> if (t.fromAccountId == null) t.copy(fromAccountId = id) else t
+                false -> if (t.toAccountId == null) t.copy(toAccountId = id) else t
+                null -> t
+            }
+        }
+        _binAccounts.value = _binAccounts.value.filter { it.account.id != id }
+        recomputeTxnsLocked()
+        persistLocked()
+    }
+
+    /** A record added from Review taken back: it goes, and its message is waiting again. */
+    suspend fun unresolveReview(reviewId: String, txnId: String) = mutex.withLock {
+        rawTxns = rawTxns.filter { it.id != txnId }
+        _reviews.value = _reviews.value.map {
+            if (it.id == reviewId) it.copy(state = ReviewItem.STATE_PENDING) else it
+        }
+        recomputeTxnsLocked()
+        persistLocked()
+    }
+
     suspend fun wipe() = mutex.withLock {
         clearLocked()
         file.delete()
@@ -967,10 +1107,15 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         Categories.setCustom(emptyList())
         _accounts.value = emptyList()
         _budgets.value = emptyList()
+        _goals.value = emptyList()
         _transfers.value = emptyList()
         _lastSummary.value = null
         _labels.value = emptyMap()
         _templates.value = emptyList()
+        _senderEvidence.value = emptyList()
+        _fields.value = emptyMap()
+        _reversals.value = emptyList()
+        _reversed.value = emptyMap()
         overrides.clear()
         accountOverrides.clear()
         transferDecisions.clear()
@@ -980,6 +1125,8 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         _deferredIds.value = emptySet()
         manualTransfers.clear()
         ignored.clear()
+        _bin.value = emptyList()
+        _binAccounts.value = emptyList()
     }
 
     /** The store's file as it stands now, for [Backup.write]. */
@@ -1068,11 +1215,14 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
                 .map { m -> if (m.sample.isBlank()) m else m.copy(template = Skeleton.of(m.sender, m.sample)) }
                 .distinctBy { it.template }
             _needed.value = root.optJSONArray("needed").toStringSet()
+            _senderEvidence.value = root.optJSONArray("moneySenders").toListOf(::evidenceFromJson)
+            _reversals.value = root.optJSONArray("reversals").toListOf(::reversalFromJson)
             _categories.value = root.optJSONArray("categories").toListOf(::categoryFromJson)
             Categories.setCustom(_categories.value)
             _accounts.value = root.optJSONArray("accounts").toListOf(::accountFromJson).distinctBy { it.id }
             _budgets.value = root.optJSONArray("budgets").toListOf(::budgetFromJson)
                 .sortedByDescending { it.startMillis }
+            _goals.value = root.optJSONArray("goals").toListOf(::goalFromJson).distinctBy { it.id }
             _transfers.value = root.optJSONArray("transfers").toListOf(::transferFromJson)
                 .sortedByDescending { it.atMillis }
             root.optJSONObject("overrides")?.let { o ->
@@ -1101,6 +1251,8 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
             root.optJSONArray("ignored")?.let { a ->
                 for (i in 0 until a.length()) ignored.add(a.getString(i))
             }
+            _bin.value = root.optJSONArray("bin").toListOf(::binRecordFromJson)
+            _binAccounts.value = root.optJSONArray("binAccounts").toListOf(::binAccountFromJson)
             val labels = root.optJSONObject("labels")?.let { o ->
                 buildMap {
                     for (key in o.keys()) {
@@ -1115,6 +1267,11 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
                 Skeleton.VERSION -> {
                     _labels.value = labels
                     _templates.value = templates
+                    // Keyed by template like the labels; a new shape drops them, and the
+                    // balances place the kinds again.
+                    _fields.value = root.optJSONObject("fields")?.let { o ->
+                        o.keys().asSequence().associateWith { fieldsFromJson(o.getJSONObject(it)) }
+                    }.orEmpty()
                 }
                 // The shape before shop names were set aside. What was taught is carried
                 // over through the stored messages it applies to - each kind of message's
@@ -1179,9 +1336,12 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
             root.put("senders", JSONArray().apply { _senders.value.forEach { put(it) } })
             root.put("muted", JSONArray().apply { _muted.value.forEach { put(mutedToJson(it)) } })
             root.put("needed", JSONArray().apply { _needed.value.forEach { put(it) } })
+            root.put("moneySenders", JSONArray().apply { _senderEvidence.value.forEach { put(evidenceToJson(it)) } })
+            root.put("reversals", JSONArray().apply { _reversals.value.forEach { put(reversalToJson(it)) } })
             root.put("categories", JSONArray().apply { _categories.value.forEach { put(categoryToJson(it)) } })
             root.put("accounts", JSONArray().apply { _accounts.value.forEach { put(accountToJson(it)) } })
             root.put("budgets", JSONArray().apply { _budgets.value.forEach { put(budgetToJson(it)) } })
+            root.put("goals", JSONArray().apply { _goals.value.forEach { put(goalToJson(it)) } })
             root.put("transfers", JSONArray().apply { _transfers.value.forEach { put(transferToJson(it)) } })
             root.put("overrides", JSONObject().apply { overrides.forEach { (k, v) -> put(k, v) } })
             root.put("accountOverrides", JSONObject().apply { accountOverrides.forEach { (k, v) -> put(k, v) } })
@@ -1195,6 +1355,8 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
                 }
             })
             root.put("ignored", JSONArray().apply { ignored.forEach { put(it) } })
+            root.put("bin", JSONArray().apply { _bin.value.forEach { put(binRecordToJson(it)) } })
+            root.put("binAccounts", JSONArray().apply { _binAccounts.value.forEach { put(binAccountToJson(it)) } })
             root.put("archivedTxns", JSONArray().apply { archived.forEach { put(it) } })
             root.put("deferred", JSONArray().apply { deferred.forEach { put(it) } })
             root.put("skeleton", Skeleton.VERSION)
@@ -1208,6 +1370,7 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
                 }
             })
             root.put("templates", JSONArray().apply { _templates.value.forEach { put(templateToJson(it)) } })
+            root.put("fields", JSONObject().apply { _fields.value.forEach { (key, f) -> put(key, fieldsToJson(f)) } })
             _lastSummary.value?.let { s ->
                 root.put("summary", JSONObject().apply {
                     put("at", s.at); put("took", s.tookMs); put("scanned", s.scanned)
@@ -1336,6 +1499,21 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         } ?: emptyMap(),
     )
 
+    private fun goalToJson(g: Goal) = JSONObject().apply {
+        put("id", g.id); put("name", g.name)
+        put("target", g.targetMinor); put("cur", g.currency)
+        put("start", g.startMinor); put("since", g.sinceMillis)
+    }
+
+    private fun goalFromJson(o: JSONObject) = Goal(
+        id = o.getString("id"),
+        name = o.optString("name"),
+        targetMinor = o.getLong("target"),
+        currency = o.getString("cur"),
+        startMinor = o.optLong("start"),
+        sinceMillis = o.optLong("since"),
+    )
+
     private fun transferToJson(t: TransferProposal) = JSONObject().apply {
         put("id", t.id); put("out", t.outTxnId); put("in", t.inTxnId)
         put("from", t.fromAccountId ?: JSONObject.NULL)
@@ -1400,6 +1578,81 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         provenIn = o.optInt("pin"),
     )
 
+    private fun binRecordToJson(b: BinRecord) = JSONObject().apply {
+        put("at", b.atMillis)
+        put("shown", txnToJson(b.shown))
+        put("raw", JSONArray().apply { b.raw.forEach { put(txnToJson(it)) } })
+    }
+
+    private fun binRecordFromJson(o: JSONObject) = BinRecord(
+        shown = txnFromJson(o.getJSONObject("shown")),
+        raw = o.optJSONArray("raw").toListOf(::txnFromJson),
+        atMillis = o.optLong("at"),
+    )
+
+    private fun binAccountToJson(b: BinAccount) = JSONObject().apply {
+        put("at", b.atMillis)
+        put("acc", accountToJson(b.account))
+        put("links", JSONArray().apply { b.links.forEach { (id, out) -> put(id + if (out) "|f" else "|t") } })
+    }
+
+    private fun binAccountFromJson(o: JSONObject) = BinAccount(
+        account = accountFromJson(o.getJSONObject("acc")),
+        atMillis = o.optLong("at"),
+        links = o.optJSONArray("links").toStringSet().map { it.substringBeforeLast('|') to it.endsWith("|f") },
+    )
+
+    private fun reversalToJson(r: Reversal) = JSONObject().apply {
+        put("id", r.id); put("s", r.sender); put("at", r.atMillis); put("a", r.amountMinor); put("c", r.currency)
+    }
+
+    private fun reversalFromJson(o: JSONObject) = Reversal(
+        id = o.getString("id"),
+        sender = o.getString("s"),
+        atMillis = o.getLong("at"),
+        amountMinor = o.getLong("a"),
+        currency = o.getString("c"),
+    )
+
+    private fun fieldsToJson(f: TemplateFields) = JSONObject().apply {
+        f.amount?.let { put("a", it) }
+        f.balance?.let { put("b", it) }
+        f.shopAfter?.let { put("sa", it); put("sn", f.shopAfterNth) }
+        f.shopUntil?.let { put("su", it) }
+        if (f.noShop) put("ns", true)
+        if (f.taught) put("t", true)
+        put("at", f.atMillis)
+    }
+
+    private fun fieldsFromJson(o: JSONObject) = TemplateFields(
+        amount = if (o.has("a")) o.getInt("a") else null,
+        balance = if (o.has("b")) o.getInt("b") else null,
+        shopAfter = o.optNullableString("sa"),
+        shopAfterNth = o.optInt("sn"),
+        shopUntil = o.optNullableString("su"),
+        noShop = o.optBoolean("ns"),
+        taught = o.optBoolean("t"),
+        atMillis = o.optLong("at"),
+    )
+
+    private fun evidenceToJson(e: SenderEvidence) = JSONObject().apply {
+        put("s", e.sender); put("n", e.messages); put("b", e.withBalance); put("p", e.proofs)
+        put("at", e.newestAt); put("la", e.lastAt)
+        e.lastBalanceMinor?.let { put("lb", it) }
+        e.lastBalanceCurrency?.let { put("lc", it) }
+    }
+
+    private fun evidenceFromJson(o: JSONObject) = SenderEvidence(
+        sender = o.getString("s"),
+        messages = o.optInt("n"),
+        withBalance = o.optInt("b"),
+        proofs = o.optInt("p"),
+        newestAt = o.optLong("at"),
+        lastBalanceMinor = if (o.has("lb")) o.getLong("lb") else null,
+        lastBalanceCurrency = o.optNullableString("lc"),
+        lastAt = o.optLong("la"),
+    )
+
     private fun ruleToJson(r: UserRule) = JSONObject().apply {
         put("p", r.pattern); put("c", r.categoryId)
     }
@@ -1448,6 +1701,9 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() }
 
     private companion object {
+        /** The most removed records kept to be brought back; the oldest go first. */
+        const val BIN_SIZE = 500
+
         /** Bumped for accounts + transfer types + dated budgets; older files are discarded. */
         const val SCHEMA_VERSION = 2
 

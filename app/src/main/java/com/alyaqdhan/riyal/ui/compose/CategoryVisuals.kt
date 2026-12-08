@@ -38,6 +38,8 @@ object CategoryVisuals {
         "food" to R.drawable.ic_cat_food,
         "groceries" to R.drawable.ic_cat_groceries,
         "transport" to R.drawable.ic_cat_transport,
+        "car" to R.drawable.ic_cat_car,
+        "publictransport" to R.drawable.ic_cat_public_transport,
         "telecom" to R.drawable.ic_cat_telecom,
         "bills" to R.drawable.ic_cat_bills,
         "utilities" to R.drawable.ic_cat_utilities,

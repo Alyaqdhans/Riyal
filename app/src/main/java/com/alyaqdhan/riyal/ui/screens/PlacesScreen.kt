@@ -142,7 +142,8 @@ internal fun PlacesTab(
         LazyColumn(
             state = list,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = toolbarSpace),
+            // Room under Analysis's tabs, as its overview has, so the dates do not sit on their line.
+            contentPadding = PaddingValues(top = 8.dp, bottom = toolbarSpace),
         ) {
             item(key = "period") {
                 PeriodBar(slice = slice, onChange = onSlice, txns = txns, modifier = Modifier.padding(horizontal = 16.dp))

@@ -4,7 +4,125 @@ Every release of Riyal, newest first. Released versions are condensed from their
 [GitHub release notes](https://github.com/Alyaqdhans/Riyal/releases); the APK for each
 is attached there.
 
-## 1.8.5 — unreleased (branch `1.8.5`)
+## 1.8.6 — unreleased (branch `1.8.6`)
+
+### Reading messages
+
+- **A wallet or card with a name like no bank's is found by what it sends.** The gate
+  reads only senders named like a bank, ones holding an account, and ones added by hand,
+  so a wallet named for itself ("Example Pay") was never read at all - not recorded, not
+  proven by its balance, not asked about. The scan now also looks at what the gate leaves
+  out, recording none of it: a sender whose balance moves by exactly its amounts (twice
+  or more), or most of whose messages quote an amount and a balance, is asked about on
+  Home ("Example Pay looks like a bank or wallet"), first in the setup's list of senders,
+  and in Lists. Read them, and it is read like a bank from then on; Not mine, and it is
+  ignored. An advert or a bill quotes an amount but no balance that moves, so a telecom
+  is not offered.
+- **New wording is learned, not added in code.** A message whose words name no direction
+  ("your card was charged ...", "تم إضافة مبلغ ...") went to Review, one question per kind,
+  and the answer taught nothing about the next sender to write it the same way. Now the
+  words of every kind of message already settled - by its balances, or by the user's
+  answers, which count three times as much - are learned each way, and a message nothing
+  else settles is read from them when it is nine-in-ten sure ("charged" proven as money
+  out at one bank reads a wallet's "was charged" the same). Less sure, it is still asked,
+  with the learned reading as the guess to confirm instead of a blind "money out". A kind
+  the user dismissed is never read this way.
+- **Where a message keeps its facts is learned too.** The reader finds the amount nearest
+  the keyword, a balance behind "bal" or "رصيد", a shop after "at" or "إلى", and a kind of
+  message written otherwise - "Available limit" for its balance, the fee first, the shop
+  with no word in front - was read wrong in every message alike. Now each kind can keep
+  its own places: which of its amounts moved, which is the balance after it, and where
+  its shop sits (the word right before it, up to the word right after). The balances
+  work the first two out on their own - the pair of amounts that moves the balance by
+  exactly the amount, again and again - and the user can show all three: Review's
+  "Read it differently" (open at once for a message whose every figure looked like a
+  balance, which can now be answered instead of typed in by hand), and a record's
+  "Read wrong? Show Riyal". Shown once, every message written like it is read the same
+  way, and what the user showed is never second-guessed. Backed up with the kinds
+  taught.
+- A short scan no longer wipes what full scans proved about a kind of message: its few
+  proofs are merged with the earlier ones (the most each way) instead of replacing them,
+  so a proven kind stays proven after a few launches.
+- **An amount under a riyal is no longer read as hundreds of riyals.** A wallet writes
+  half a riyal ".500 OMR", with nothing before the point, and the reader took the digits
+  after it for the whole number: 500 riyals. In an Arabic message the point can also
+  come after the digits ("500. OMR" - how ".500" looks right to left, where a point at a
+  number's edge goes to its other side), and either can be in Arabic digits ("٫٥٠٠").
+  All of these are read as 0.500 now, but only right beside a currency, so a reference
+  ("Ref.123") or a full stop before the next amount is left alone. The parser's version
+  is raised, so the next scan reads the inbox again.
+- Review's help no longer offers to adopt the word that confused it, which no screen did;
+  it says what answering does now.
+- **Ahli Islamic is read.** Ahli Bank's Islamic window texts as "ahliislamic", one word, and
+  "ahli" is matched only as a whole word, so none of its messages were read. It is a bank
+  of its own now, named Ahli Islamic.
+- Material 3 1.5.0, the stable release, from rc01; Kotlin 2.5.0, Android Gradle Plugin
+  9.5.3, lifecycle 2.11.1 and Vico 3.4.0. Kotlin 2.5 warns of a result thrown away, which
+  the four places that open a link did with runCatching; they share `openLink` now, which
+  says what it gives up on.
+- **Car & Service and Public Transport.** Two new categories, out of "Transport & Fuel",
+  which held fuel, parking, taxis and buses at once: washes, tyres, parts and garages go to
+  Car & Service, and Mwasalat, buses, ferries and taxis to Public Transport. Records already
+  filed by the old list are filed again on the next scan; what you chose stays yours.
+- **A payment announced as "released" is not counted.** "...has been released from Example
+  Bank by order of EXAMPLE TRADING" says a payment is on its way; the bank holding the
+  account sends the credit in a message of its own, so recording both counted the money
+  twice. Such a notice is skipped now, and not even a kind of message taught as money in
+  makes it a record. The parser's version is raised, so the next scan reads the inbox again.
+- **The app opens only once it is set up.** "Explore first" on the welcome let Riyal open
+  with nothing read, and Back on the setup left it with nothing checked. The welcome now
+  has one way on, allowing SMS; refused, it stays and says why, and after Android stops
+  asking it opens Android's settings instead. The setup reads the inbox and checks the
+  accounts before the app opens - its questions about messages can still be skipped -
+  and the app sends anyone who has not been through it once back into it.
+- **Search answers as you type, however you type.** Spaces before, after and between words
+  no longer matter, digits can be typed in either script, a category is found by its
+  English name as well as its name in the app's language, and what you type runs the way
+  it is written - English left to right even in the Arabic app. Transactions works out
+  what each record can be found by once, instead of again at every letter, so a long
+  history answers at once.
+- **The setup no longer offers advertisers, and finds any sender.** Its "Missing a bank?"
+  list showed the first sixteen senders by name, mostly advertisers, and none of the rest.
+  Senders whose names begin "AD-" - offers and draws, never an account's money, even under
+  a bank's name - are not offered, read or counted as evidence now (Lists shows them as
+  advertising, and one added by hand is still read). "Add a sender" opens every other
+  sender that texted, with a search.
+- **Undo in Review.** Answering a message there - which way its money went, or adding it by
+  hand - now offers Undo, as dismissing one did and as the setup's questions can step back:
+  an answer puts its kind back to what it was taught before and reads the inbox again, and
+  a record added by hand goes, with its message waiting again.
+- **No more accounts made from references.** At a bank that quotes balances, a transfer
+  without one that quoted a reference founded an account of its own, a new one every time:
+  the ghost Bank Nizwa accounts. A number has to come up twice now, as a real account's
+  does and a reference never will. The next scan reads everything and folds the ghosts
+  already made into the real account.
+- **A payment the bank takes back no longer counts as spent.** A reversal ("your
+  transaction ... has been reversed and credited") was skipped as no money moved, while
+  the payment it took back stayed counted. The two are paired now - the nearest payment
+  from the same bank for the same amount, within a week either way, since banks send the
+  reversal before the payment as often as after - and the payment counts towards nothing.
+  Transactions shows it marked Reversed, and its sheet says when the bank took it back.
+- **Deleted things can be brought back.** A record removed with a swipe, an account
+  deleted - by itself or with a sender said not to be a bank - and a sender ignored were
+  gone for good once the notice had gone. Settings › Deleted lists them, each with
+  Restore: a record comes back at once, an account comes back with its records pointing
+  at it again, and the sender it was deleted with is read again.
+- **One filter for the whole app, banks included.** Transactions had its filters, Analysis
+  its own row of accounts, and Home neither. Now the same filter button sits on all three
+  and opens the same choice of accounts and categories, and what is chosen on one holds on
+  every one - a bank chosen on Home is the bank Transactions lists and Analysis adds up -
+  shown on each as chips to take off one at a time. Home's budget is a plan for everything
+  and stays as it is.
+- **Goals.** Say what you are saving for and how much ("A car", OMR 5,000.000), and what is
+  put by already, and Home shows how much of it is there and how long the rest takes at
+  the rate you saved over the last three full months: in days when it is close, else in
+  months and, where your salary is in the records, in salaries ("about 3 months (3
+  salaries), around March 2027"). Nothing needs keeping up: what came in and did not go
+  out since the goal was set is added to it. Switched on in Settings, beside Budget, and
+  backed up with the budgets.
+- Version 1.8.6 (versionCode 14). The parser's version is 14.
+
+## 1.8.5 — 2026-11-09
 
 ### Reading messages
 
@@ -54,7 +172,7 @@ is attached there.
     bundle keeps every language, since the app switches language itself.
   - Unused strings and drawables gone; settings written through core-ktx's `edit { }`.
 
-## 1.8.4 — unreleased (branch `1.8.4`)
+## 1.8.4 — 2026-11-07
 
 ### Around the app
 

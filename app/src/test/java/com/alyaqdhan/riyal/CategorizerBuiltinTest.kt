@@ -86,4 +86,17 @@ class CategorizerBuiltinTest {
         assertEquals("cashback", categorize(Direction.INCOME, "Cashback credited").categoryId)
         assertEquals("reimbursement", categorize(Direction.INCOME, "Expense claim reimburse").categoryId)
     }
+
+    @Test
+    fun `the car's upkeep and getting about without one have categories of their own`() {
+        fun filed(merchant: String) =
+            Categorizer.categorize(Direction.EXPENSE, merchant, "Paid OMR 5.000 at $merchant", emptyList()).categoryId
+        assertEquals("car", filed("EXAMPLE CAR WASH"))
+        assertEquals("car", filed("EXAMPLE TYRES TRADING"))
+        assertEquals("publictransport", filed("MWASALAT"))
+        assertEquals("publictransport", filed("EXAMPLE TAXI"))
+        assertEquals("transport", filed("EXAMPLE FUEL STATION"))
+        // "bus" is a whole word, not the start of "business".
+        assertEquals("other", filed("EXAMPLE BUSINESS CENTRE"))
+    }
 }

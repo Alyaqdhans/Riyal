@@ -2,6 +2,7 @@
 
 package com.alyaqdhan.riyal.ui.compose
 
+import androidx.compose.ui.text.style.TextDirection
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Box
@@ -150,8 +151,9 @@ private fun SearchField(field: TextFieldState, placeholder: String, onClose: () 
         searchBarState = bar,
         onSearch = { focusManager.clearFocus() },
         modifier = modifier.focusRequester(focus),
-        // Body text, not the bar title's that the slot it sits in would hand it.
-        textStyle = MaterialTheme.typography.bodyLarge,
+        // Body text, not the bar title's that the slot it sits in would hand it, running
+        // the way it is written: English left to right even in the Arabic app.
+        textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
         placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = {
             IconButton(onClick = onClose) {

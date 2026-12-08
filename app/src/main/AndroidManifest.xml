@@ -75,6 +75,9 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".ui.nav.DeletedActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.nav.CategoryDetailActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

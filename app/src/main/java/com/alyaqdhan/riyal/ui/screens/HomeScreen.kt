@@ -2,6 +2,15 @@
 
 package com.alyaqdhan.riyal.ui.screens
 
+import com.alyaqdhan.riyal.ui.compose.GoalsCard
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.alyaqdhan.riyal.ui.compose.FilterSheet
+import com.alyaqdhan.riyal.ui.compose.ActiveFilters
+import com.alyaqdhan.riyal.ui.compose.FilterButton
+import com.alyaqdhan.riyal.ui.compose.moneyEvidence
+import com.alyaqdhan.riyal.ui.compose.MoneySenderDialog
+import com.alyaqdhan.riyal.data.Banks
+import com.alyaqdhan.riyal.data.SenderEvidence
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.text.font.FontWeight
 import com.alyaqdhan.riyal.ui.compose.ScrollThumb
@@ -105,24 +114,34 @@ fun HomeScreen(
     val categoryUse by vm.categoryUse.collectAsState()
     val budgets by vm.budgets.collectAsState()
     val budgetsOn by vm.budgetsOn.collectAsState()
+    val goals by vm.goals.collectAsState()
+    val goalsOn by vm.goalsOn.collectAsState()
     val needsCategory by vm.needsCategoryCount.collectAsState()
     val needsAccountCheck by vm.accountsNeedConfirming.collectAsState()
     val setupDone by vm.setupDone.collectAsState()
     val pendingTransfers by vm.pendingTransfers.collectAsState()
     val askEachTime by vm.askEachTime.collectAsState()
     val slice by vm.homeSlice.collectAsState()
+    val moneySenders by vm.moneySenders.collectAsState()
+    var askingAbout by remember { mutableStateOf<SenderEvidence?>(null) }
 
+    // The app's one filter: a bank or a category chosen here holds on Transactions and
+    // Analysis too, and theirs here. The budget and the goals are plans for everything,
+    // so they are not.
+    val filter by vm.filter.collectAsState()
+    var showFilters by rememberSaveable { mutableStateOf(false) }
+    val shown = remember(txns, filter) { filter.apply(txns) }
     val currency = remember(txns) { Stats.primaryCurrency(txns, vm.prefs.defaultCurrency) }
-    val totals = remember(txns, currency, slice) {
-        Stats.totalsIn(txns, slice.start, slice.endExclusive, currency)
+    val totals = remember(shown, currency, slice, filter) {
+        Stats.totalsIn(shown, slice.start, slice.endExclusive, currency, filter.oneAccount)
     }
-    val topSpending = remember(txns, currency, slice) {
-        Stats.breakdownIn(txns, slice.start, slice.endExclusive, currency).take(4)
+    val topSpending = remember(shown, currency, slice, filter) {
+        Stats.breakdownIn(shown, slice.start, slice.endExclusive, currency, filter.oneAccount).take(4)
     }
     val pending = remember(reviews) { reviews.filter { it.state == ReviewItem.STATE_PENDING } }
     // The newest records of the period chosen above, so the dates switch the list too.
-    val recent = remember(txns, slice) {
-        txns.asSequence().filter { slice.contains(it.atMillis) }.take(8).toList()
+    val recent = remember(shown, slice) {
+        shown.asSequence().filter { slice.contains(it.atMillis) }.take(8).toList()
             .groupBy { localDateOf(it.atMillis) }
     }
     var picker by remember { mutableStateOf<Txn?>(null) }
@@ -163,6 +182,17 @@ fun HomeScreen(
                 )
             )
         }
+        // A wallet or card whose name is like no bank's: its messages are left out until
+        // the user says they are theirs. A few at a time; the rest wait in Lists.
+        moneySenders.take(MONEY_SENDERS_SHOWN).forEach { e ->
+            add(
+                Attention(
+                    R.drawable.ic_sym_wallet,
+                    stringResource(R.string.money_title, Banks.displayName(e.sender)),
+                    moneyEvidence(e),
+                ) { askingAbout = e }
+            )
+        }
         // The setup checks the accounts too, so this is only for someone who skipped it.
         if (needsAccountCheck && setupDone) {
             add(
@@ -177,7 +207,12 @@ fun HomeScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_home)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.tab_home)) },
+                actions = { FilterButton(filter.count) { showFilters = true } },
+            )
+        },
     ) { padding ->
         ScanRefresh(vm, Modifier.padding(padding)) {
             val list = rememberLazyListState()
@@ -195,6 +230,17 @@ fun HomeScreen(
                         modifier = Modifier.padding(horizontal = 8.dp),
                     )
                 }
+                if (filter.count > 0) {
+                    item(key = "filters") {
+                        ActiveFilters(
+                            accounts = accounts,
+                            accountIds = filter.accounts,
+                            categoryIds = filter.categories,
+                            onRemoveAccount = vm::toggleFilterAccount,
+                            onRemoveCategory = vm::toggleFilterCategory,
+                        )
+                    }
+                }
                 item(key = "summary") { SummaryCard(totals, currency) }
                 if (budgetsOn) {
                     item(key = "budget") {
@@ -206,6 +252,18 @@ fun HomeScreen(
                             onSave = { plan, from -> vm.saveBudget(plan, from) },
                             onDelete = { vm.deleteBudget(it) },
                             categoryUse = categoryUse,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
+                }
+                if (goalsOn) {
+                    item(key = "goals") {
+                        GoalsCard(
+                            goals = goals,
+                            txns = txns,
+                            currency = currency,
+                            onSave = { vm.saveGoal(it) },
+                            onDelete = { vm.deleteGoal(it) },
                             modifier = Modifier.padding(horizontal = 16.dp),
                         )
                     }
@@ -266,6 +324,28 @@ fun HomeScreen(
         }
     }
 
+    if (showFilters) {
+        FilterSheet(
+            categories = remember(txns) { Categories.ALL.filter { cat -> txns.any { it.categoryId == cat.id } } },
+            accounts = accounts,
+            selectedCategoryIds = filter.categories,
+            selectedAccountIds = filter.accounts,
+            onToggleCategory = vm::toggleFilterCategory,
+            onToggleAccount = vm::toggleFilterAccount,
+            onClearAll = vm::clearFilter,
+            onDismiss = { showFilters = false },
+        )
+    }
+
+    askingAbout?.let { e ->
+        MoneySenderDialog(
+            evidence = e,
+            onRead = { vm.readSender(e.sender) },
+            onNotMine = { vm.excludeSender(e.sender) },
+            onDismiss = { askingAbout = null },
+        )
+    }
+
     picker?.let { txn ->
         TxnEditSheet(
             txn = txn,
@@ -291,9 +371,17 @@ fun HomeScreen(
                 vm.splitTransfer(txn)
                 picker = null
             },
+            onReadDifferently = { fields ->
+                vm.teachReading(txn.sender, txn.body, fields)
+                picker = null
+            },
+            defaultCurrency = vm.prefs.defaultCurrency,
         )
     }
 }
+
+/** How many senders that look like money Home asks about at once. */
+private const val MONEY_SENDERS_SHOWN = 3
 
 /** One thing waiting on the user. */
 private data class Attention(

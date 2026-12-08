@@ -106,6 +106,7 @@ fun SettingsScreen(
     onOpenAccounts: () -> Unit,
     onOpenCategories: () -> Unit,
     onOpenLists: () -> Unit,
+    onOpenDeleted: () -> Unit,
     onExport: () -> Unit,
     onBackup: () -> Unit,
     onRestore: () -> Unit,
@@ -128,6 +129,8 @@ fun SettingsScreen(
     val lastSummary by vm.lastSummary.collectAsState()
     val currency by vm.defaultCurrency.collectAsState()
     val budgetsOn by vm.budgetsOn.collectAsState()
+    val goals by vm.goals.collectAsState()
+    val goalsOn by vm.goalsOn.collectAsState()
     val autoConfirm by vm.autoConfirmOn.collectAsState()
     val updateState by vm.updateState.collectAsState()
     val scan by vm.scanState.collectAsState()
@@ -285,6 +288,12 @@ fun SettingsScreen(
                 stringResource(R.string.set_lists_detail),
                 onClick = onOpenLists,
             )
+            NavRow(
+                R.drawable.ic_sym_delete,
+                stringResource(R.string.set_deleted),
+                stringResource(R.string.set_deleted_detail),
+                onClick = onOpenDeleted,
+            )
             SwitchRow(
                 R.drawable.ic_sym_savings,
                 stringResource(R.string.budget_title),
@@ -294,6 +303,16 @@ fun SettingsScreen(
             ) {
                 vm.budgetsEnabled = it
                 note(if (it) R.string.log_note_budget_on else R.string.log_note_budget_off)
+            }
+            SwitchRow(
+                R.drawable.ic_sym_flag,
+                stringResource(R.string.goals_title),
+                if (goalsOn && goals.isNotEmpty()) counted(R.plurals.count_goals, goals.size)
+                else stringResource(R.string.set_goals_detail),
+                checked = goalsOn,
+            ) {
+                vm.goalsEnabled = it
+                note(if (it) R.string.log_note_goals_on else R.string.log_note_goals_off)
             }
             SwitchRow(
                 R.drawable.ic_sym_swap,

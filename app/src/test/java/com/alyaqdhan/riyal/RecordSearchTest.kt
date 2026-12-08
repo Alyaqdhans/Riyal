@@ -85,4 +85,22 @@ class RecordSearchTest {
     fun `arabic digits find the same amount`() {
         assertEquals(listOf("2"), ids("١٢٫٥"))
     }
+
+    @Test
+    fun `spaces around and between words do not matter`() {
+        assertEquals(listOf("1"), ids("  example   cafe "))
+    }
+
+    @Test
+    fun `a category is found by its English name too`() {
+        // The app may be in Arabic; the built-in name in English still finds it.
+        assertEquals(listOf("2"), ids("groceries"))
+    }
+
+    @Test
+    fun `the index answers what a search over the records would`() {
+        val index = Stats.RecordIndex(all, accounts)
+        assertEquals(ids("12.5"), index.find("12.5").map { it.id })
+        assertEquals(all, index.find(""))
+    }
 }

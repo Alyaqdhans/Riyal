@@ -1,5 +1,12 @@
 package com.alyaqdhan.riyal.ui
 
+import com.alyaqdhan.riyal.data.Goal
+import kotlinx.coroutines.flow.update
+import com.alyaqdhan.riyal.data.BinAccount
+import com.alyaqdhan.riyal.data.BinRecord
+import com.alyaqdhan.riyal.data.TemplateLabel
+import com.alyaqdhan.riyal.data.TemplateFields
+import com.alyaqdhan.riyal.data.SenderEvidence
 import android.Manifest
 import android.app.Application
 import android.content.pm.PackageManager
@@ -104,6 +111,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val accounts = store.accounts
     val balances = store.balances
     val budgets = store.budgets
+    val goals = store.goals
     val transfers = store.transfers
 
     val pendingTransfers: StateFlow<List<TransferProposal>> = store.transfers
@@ -444,6 +452,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _budgetsOn = MutableStateFlow(prefs.budgetsEnabled)
     val budgetsOn: StateFlow<Boolean> = _budgetsOn
 
+    // ─────────────────────────── goals ───────────────────────────
+
+    var goalsEnabled: Boolean
+        get() = prefs.goalsEnabled
+        set(v) {
+            prefs.goalsEnabled = v
+            _goalsOn.value = v
+        }
+
+    private val _goalsOn = MutableStateFlow(prefs.goalsEnabled)
+    val goalsOn: StateFlow<Boolean> = _goalsOn
+
     // ─────────────────────────── updates ───────────────────────────
 
     /**
@@ -744,6 +764,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             Verbose.flush()
         }
 
+    /** Saves a goal as its editor left it; a new one is given its id. */
+    fun saveGoal(goal: Goal) = viewModelScope.launch(Dispatchers.IO) {
+        val kept = if (goal.id.isBlank()) goal.copy(id = Goal.ID_PREFIX + UUID.randomUUID().toString().take(8)) else goal
+        store.saveGoal(kept)
+        Verbose.ok(R.string.log_goal_saved, kept.name, Money.format(kept.targetMinor, kept.currency))
+        Verbose.flush()
+    }
+
+    fun deleteGoal(id: String) = viewModelScope.launch(Dispatchers.IO) {
+        val name = goals.value.firstOrNull { it.id == id }?.name ?: id
+        store.deleteGoal(id)
+        Verbose.info(R.string.log_goal_deleted, name)
+        Verbose.flush()
+    }
+
     fun deleteBudget(id: String) = viewModelScope.launch(Dispatchers.IO) {
         val label = budgets.value.firstOrNull { it.id == id }?.label ?: id
         store.deleteBudget(id)
@@ -889,6 +924,50 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     val archivedIds = store.archivedIds
 
+    /** Payments the bank took back, by payment id: counted in nothing, shown marked. */
+    val reversed = store.reversed
+
+    /**
+     * Which accounts and categories the screens show: one choice for Home, Transactions and
+     * Analysis alike. Made on any of them, it holds on all of them until cleared - a bank
+     * chosen on Home is the bank Transactions lists and Analysis adds up. Empty is all.
+     */
+    data class RecordFilter(val accounts: Set<String> = emptySet(), val categories: Set<String> = emptySet()) {
+        val count: Int get() = accounts.size + categories.size
+
+        /** One account chosen: what the figures narrow to, its transfers in and out included. */
+        val oneAccount: String? get() = accounts.singleOrNull()
+
+        fun admits(t: Txn): Boolean =
+            (categories.isEmpty() || t.categoryId in categories) && (accounts.isEmpty() || accounts.any(t::touches))
+
+        fun apply(txns: List<Txn>): List<Txn> = if (count == 0) txns else txns.filter(::admits)
+    }
+
+    private val _filter = MutableStateFlow(RecordFilter())
+    val filter: StateFlow<RecordFilter> = _filter
+
+    init {
+        // An account deleted while it was chosen would leave every screen empty, with
+        // nothing to say why.
+        viewModelScope.launch {
+            store.accounts.collect { list ->
+                val ids = list.mapTo(HashSet()) { it.id }
+                _filter.update { f -> f.copy(accounts = f.accounts.filterTo(HashSet()) { it in ids }) }
+            }
+        }
+    }
+
+    fun toggleFilterAccount(id: String) =
+        _filter.update { f -> f.copy(accounts = if (id in f.accounts) f.accounts - id else f.accounts + id) }
+
+    fun toggleFilterCategory(id: String) =
+        _filter.update { f -> f.copy(categories = if (id in f.categories) f.categories - id else f.categories + id) }
+
+    fun clearFilter() {
+        _filter.value = RecordFilter()
+    }
+
     fun archiveTxn(txn: Txn, archive: Boolean) = viewModelScope.launch(Dispatchers.IO) {
         store.archiveTxn(txn, archive)
         Verbose.info(
@@ -896,6 +975,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             Money.format(txn.amountMinor, txn.currency),
         )
         Verbose.flush()
+    }
+
+    /** Records removed and accounts deleted, to be brought back (Settings › Deleted). */
+    val bin = store.bin
+    val binAccounts = store.binAccounts
+
+    fun restoreRecord(entry: BinRecord) = viewModelScope.launch(Dispatchers.IO) {
+        store.restoreRecord(entry)
+        Verbose.info(R.string.log_record_restored, Money.format(entry.shown.amountMinor, entry.shown.currency), entry.shown.sender)
+        Verbose.flush()
+    }
+
+    /**
+     * A deleted account back. Deleted with a sender said not to be a bank, the sender is
+     * read again too, or the account would never hear from it.
+     */
+    fun restoreAccount(entry: BinAccount) = viewModelScope.launch(Dispatchers.IO) {
+        val senders = entry.account.senderIds.mapTo(HashSet()) { it.trim().lowercase() }
+        val wasIgnored = prefs.excludedSenders.any { it.trim().lowercase() in senders }
+        if (wasIgnored) {
+            prefs.excludedSenders = prefs.excludedSenders.filterNot { it.trim().lowercase() in senders }.toSet()
+            refreshSenderLists()
+        }
+        store.restoreAccount(entry)
+        Verbose.info(R.string.log_account_restored, entry.account.displayName)
+        Verbose.flush()
+        if (wasIgnored) readAgainSoon()
     }
 
     fun ignoreTxn(txn: Txn) = viewModelScope.launch(Dispatchers.IO) {
@@ -1357,6 +1463,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val templates = store.templates
     val muted = store.muted
 
+    /**
+     * Senders the gate leaves out whose messages look like a bank's or a wallet's
+     * ([MoneySenders]), the strongest evidence first: Home, the setup and Lists ask about
+     * them. Gone once the user has read, ignored or added the sender.
+     */
+    val moneySenders: StateFlow<List<SenderEvidence>> =
+        combine(store.senderEvidence, _ignoredSenders, _addedSenders, store.accounts) { evidence, ignored, added, accounts ->
+            evidence.filter { e ->
+                e.looksLikeMoney && SenderLists.statusOf(e.sender, accounts, ignored, added) == SenderLists.Status.LEFT_OUT
+            }.sortedWith(compareByDescending<SenderEvidence> { it.proofs }.thenByDescending { it.withBalance })
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     private fun refreshSenderLists() {
         _ignoredSenders.value = prefs.excludedSenders
         _addedSenders.value = prefs.senderAllowlist
@@ -1454,7 +1572,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * the user's accounts - which account its money moved in ([accountId]); null leaves
      * the scan to give the sender an account of its own, as it would anyway.
      */
-    fun teach(item: ReviewItem, kind: MessageKind, accountId: String? = null) = viewModelScope.launch(Dispatchers.IO) {
+    fun teach(
+        item: ReviewItem,
+        kind: MessageKind,
+        accountId: String? = null,
+        fields: TemplateFields? = null,
+    ) = viewModelScope.launch(Dispatchers.IO) {
+        // Where its facts sit first, so the reading the label brings uses them.
+        if (fields != null) store.setFields(Skeleton.of(item.sender, item.body), fields.taughtNow())
         store.setLabel(Skeleton.of(item.sender, item.body), kind, accountId)
         Verbose.ok(
             R.string.log_taught,
@@ -1475,6 +1600,50 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         Verbose.flush()
         startScan(showSheet = false, full = true)
     }
+
+    /** What a kind of message was taught before an answer about it: Undo puts it back. */
+    data class Taught(val label: TemplateLabel?, val fields: TemplateFields?)
+
+    fun taughtAbout(item: ReviewItem): Taught {
+        val key = Skeleton.of(item.sender, item.body)
+        return Taught(store.labels.value[key], store.fields.value[key])
+    }
+
+    /**
+     * Undo of an answer in Review: its kind goes back to what it was taught before, and the
+     * inbox is read again with that - once the answer's own reading is done, which may
+     * still be running.
+     */
+    fun untaught(item: ReviewItem, before: Taught) = viewModelScope.launch(Dispatchers.IO) {
+        val key = Skeleton.of(item.sender, item.body)
+        before.label?.let { store.setLabel(key, it.kind, it.accountId) } ?: store.clearLabel(key)
+        before.fields?.let { store.setFields(key, it) } ?: store.clearFields(key)
+        Verbose.info(R.string.log_taught_undone, item.sender)
+        Verbose.flush()
+        scanState.first { it !is ScanState.Running }
+        startScan(showSheet = false, full = true)
+    }
+
+    /** Undo of a record added by hand in Review: the record goes, and its message waits again. */
+    fun unresolveReview(item: ReviewItem) = viewModelScope.launch(Dispatchers.IO) {
+        store.unresolveReview(item.id, "man-${item.id}")
+        Verbose.info(R.string.log_review_unresolved, item.sender)
+        Verbose.flush()
+    }
+
+    /**
+     * The user showed where messages like [body] from [sender] keep their facts: which
+     * amount moved, the balance after it, the shop. Every message of the kind is read
+     * again with it.
+     */
+    fun teachReading(sender: String, body: String, fields: TemplateFields) = viewModelScope.launch(Dispatchers.IO) {
+        store.setFields(Skeleton.of(sender, body), fields.taughtNow())
+        Verbose.ok(R.string.log_reading_taught, sender)
+        Verbose.flush()
+        startScan(showSheet = false, full = true)
+    }
+
+    private fun TemplateFields.taughtNow() = copy(taught = true, atMillis = System.currentTimeMillis())
 
     fun addManual(
         amountMinor: Long,
@@ -1578,6 +1747,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // The view model outlives the wipe, so everything it keeps from the settings is
         // read again from settings that are now the defaults.
         _budgetsOn.value = prefs.budgetsEnabled
+        _goalsOn.value = prefs.goalsEnabled
         _autoConfirmOn.value = prefs.autoConfirmTransfers
         store.setAutoConfirmTransfers(prefs.autoConfirmTransfers)
         _accountsConfirmed.value = prefs.accountsConfirmed
@@ -1641,6 +1811,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         .put(Backup.IGNORED_SENDERS, JSONArray(prefs.excludedSenders.toList()))
         .put(Backup.ADDED_SENDERS, JSONArray(prefs.senderAllowlist.toList()))
         .put(Backup.BUDGETS_ON, prefs.budgetsEnabled)
+        .put(Backup.GOALS_ON, prefs.goalsEnabled)
 
     private fun partsText(parts: Set<Backup.Part>): String =
         Backup.Part.entries.filter { it in parts }.joinToString(", ") { Verbose.str(it.label) }
@@ -1716,6 +1887,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (after.has(Backup.BUDGETS_ON)) {
             prefs.budgetsEnabled = after.getBoolean(Backup.BUDGETS_ON)
             _budgetsOn.value = prefs.budgetsEnabled
+        }
+        if (after.has(Backup.GOALS_ON)) {
+            prefs.goalsEnabled = after.getBoolean(Backup.GOALS_ON)
+            _goalsOn.value = prefs.goalsEnabled
         }
         refreshSenderLists()
         _accountsConfirmed.value = prefs.accountsConfirmed

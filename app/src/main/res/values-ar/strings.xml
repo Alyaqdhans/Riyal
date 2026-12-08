@@ -118,8 +118,9 @@
     <string name="setup_not_my_bank">ليس بنكي</string>
     <string name="setup_not_my_bank_title">التوقف عن قراءة %1$s؟</string>
     <string name="setup_not_my_bank_body">لن تُقرأ رسائله مجددًا، وستُحذف الحسابات المأخوذة منها.</string>
+    <string name="setup_add_sender">أضف مرسلًا</string>
     <string name="setup_missing_title">هل ينقص بنك؟</string>
-    <string name="setup_missing_body">راسلك هؤلاء ولم يُقرؤوا كبنك. اضغط على أحدهم لقراءة رسائله أيضًا.</string>
+    <string name="setup_missing_body">أضف أحد المرسلين الذين راسلوك، فتُقرأ رسائله كرسائل بنك أيضًا.</string>
     <string name="setup_accounts_right">نعم، هذه صحيحة</string>
     <string name="setup_continue">متابعة</string>
     <string name="setup_question_count">السؤال %1$d · بقي نحو %2$d</string>
@@ -139,6 +140,7 @@
     <string name="setup_you_said">إجابتك: %1$s</string>
     <string name="setup_done_title">ريال يعرف بنوكك الآن</string>
     <string name="setup_done_body">الرسائل المكتوبة مثل التي أجبت عنها تُقرأ بطريقتك من الآن. يمكنك إعادة هذا من الإعدادات.</string>
+    <string name="review_recorded">أُضيفت إلى سجلاتك</string>
     <string name="review_taught">ستُقرأ الرسائل المشابهة بهذه الطريقة من الآن</string>
     <string name="review_account_into">إلى أي حساب دخل؟</string>
     <string name="review_account_from">من أي حساب خرج؟</string>
@@ -163,6 +165,17 @@
     <string name="set_rescan_detail">قراءة صندوق الوارد كاملًا من جديد وإعادة بناء سجلاتك</string>
     <string name="set_categories_detail">تصنيفاتك، وما تعلّمه ريال</string>
     <string name="set_budget_detail">خطط إنفاقك لكل تصنيف، وتظهر في الرئيسية</string>
+    <string name="set_deleted">المحذوفات</string>
+    <string name="set_deleted_detail">استرجع حسابًا أو سجلًا أو مرسلًا أزلته</string>
+    <string name="deleted_title">المحذوفات</string>
+    <string name="deleted_accounts">الحسابات</string>
+    <string name="deleted_records">السجلات</string>
+    <string name="deleted_senders">المرسلون الذين تجاهلتهم</string>
+    <string name="deleted_when">حُذف %1$s</string>
+    <string name="deleted_empty_title">لا شيء محذوف</string>
+    <string name="deleted_empty_body">الحسابات والسجلات التي تحذفها، والمرسلون الذين تتجاهلهم، تنتظر هنا لاسترجاعها.</string>
+    <string name="log_record_restored">استُرجع سجل بمبلغ %1$s من %2$s</string>
+    <string name="log_account_restored">استُرجع الحساب %1$s</string>
     <string name="set_lists">القوائم</string>
     <string name="set_lists_detail">الكلمات والمرسلون وما يُتجاهَل</string>
     <string name="lists_tab_keywords">الكلمات</string>
@@ -182,6 +195,7 @@
     <string name="lists_status_bank">يُقرأ · مصرفك</string>
     <string name="lists_status_added">يُقرأ · أضفته أنت</string>
     <string name="lists_status_left_out">لا يُقرأ · ليس مصرفًا</string>
+    <string name="lists_status_advert">لا يُقرأ · إعلانات</string>
     <string name="lists_status_phone">لا يُقرأ · رقم هاتف</string>
     <string name="lists_status_ignored">مُتجاهَل · لا يُقرأ أبدًا</string>
     <string name="lists_choice_read">اقرأه</string>
@@ -369,6 +383,8 @@
     <string name="row_unassigned">غير محدَّد</string>
     <string name="row_transfer_route">%1$s ← %2$s · %3$s</string>
     <string name="row_account_time">%1$s · %2$s</string>
+    <string name="row_reversed">مُسترجَعة</string>
+    <string name="sheet_reversed_note">استرجع البنك هذه الدفعة %1$s، فلا تُحسب في شيء.</string>
     <string name="row_not_counted">غير محتسبة</string>
     <string name="day_today">اليوم</string>
     <string name="day_yesterday">أمس</string>
@@ -412,8 +428,9 @@
     <string name="onboarding_promise_control_title">القرار لك</string>
     <string name="onboarding_promise_control_detail">كل ما هو غير واضح تقرره أنت، وكل خطوة مسجَّلة.</string>
     <string name="onboarding_history_question">إلى أي مدى يقرأ في الماضي؟</string>
+    <string name="onboarding_denied">يبني ريال سجلاتك من رسائل بنكك، فلا يمكنه البدء دون قراءتها. ولا تغادر هذا الهاتف أبدًا.</string>
+    <string name="onboarding_open_settings">افتح الإعدادات</string>
     <string name="onboarding_allow">السماح بالرسائل وبدء الفحص</string>
-    <string name="onboarding_explore">تصفَّح أولاً</string>
 
     <string name="history_all">الكل</string>
     <string name="history_year">سنة</string>
@@ -510,6 +527,7 @@
     <string name="bank_nizwa">بنك نزوى</string>
     <string name="bank_oman_arab">بنك عمان العربي</string>
     <string name="bank_ahli">البنك الأهلي</string>
+    <string name="bank_ahli_islamic">أهلي الإسلامي</string>
     <string name="bank_cbd">بنك دبي التجاري</string>
     <string name="bank_sharjah_islamic">مصرف الشارقة الإسلامي</string>
     <string name="bank_sbi">بنك الدولة الهندي</string>
@@ -547,6 +565,8 @@
     <string name="cat_food">مطاعم ومأكولات</string>
     <string name="cat_groceries">بقالة</string>
     <string name="cat_transport">نقل ووقود</string>
+    <string name="cat_car">السيارة والصيانة</string>
+    <string name="cat_publictransport">النقل العام</string>
     <string name="cat_bills">هاتف وإنترنت</string>
     <string name="cat_utilities">كهرباء وماء</string>
     <string name="cat_rent">إيجار</string>
@@ -690,6 +710,44 @@
     <string name="budget_delete_title">حذف هذه الخطة؟</string>
     <string name="budget_delete_body">ستُحذف \"%1$s\" وحدودها. ومعاملاتك تبقى كما هي.</string>
     <string name="budget_bar_amounts">%1$s / %2$s</string>
+    <string name="goals_title">الأهداف</string>
+    <string name="set_goals_detail">ادّخر لبلوغ مبلغ، وتظهر في الرئيسية</string>
+    <string name="goals_none_title">ادّخر لشيء ما</string>
+    <string name="goals_none_body">حدّد مبلغًا، واعرف كم يستغرق بلوغه بالمعدل الذي تدّخر به.</string>
+    <string name="goals_add">أضف هدفًا</string>
+    <string name="goal_new">هدف جديد</string>
+    <string name="goal_edit">تعديل الهدف</string>
+    <string name="goal_name">لأجل ماذا</string>
+    <string name="goal_target">المبلغ المطلوب</string>
+    <string name="goal_saved">المدّخر حتى الآن</string>
+    <string name="goal_saved_hint">ما تدّخره من الآن يُضاف إليه</string>
+    <string name="goal_progress">%1$s من %2$s</string>
+    <string name="goal_reached">تحقّق</string>
+    <string name="goal_eta_days">يتبقى نحو %1$s</string>
+    <string name="goal_eta_months">نحو %1$s، قرابة %2$s</string>
+    <string name="goal_eta_salaries">نحو %1$s (%2$s)، قرابة %3$s</string>
+    <string name="goal_too_far">أكثر من عشر سنوات بهذا المعدل</string>
+    <string name="goal_not_closer">لا يقترب: خرج مؤخرًا أكثر مما دخل</string>
+    <string name="goal_no_pace">تظهر المدة متى ما اكتمل شهر في سجلاتك</string>
+    <string name="goal_pace">تدّخر مؤخرًا %1$s في الشهر، في المتوسط</string>
+    <string name="goal_delete_title">حذف هذا الهدف؟</string>
+    <string name="goal_delete_body">سيُحذف \"%1$s\". ومعاملاتك تبقى كما هي.</string>
+    <plurals name="count_goals">
+        <item quantity="zero">لا أهداف</item>
+        <item quantity="one">هدف واحد</item>
+        <item quantity="two">هدفان</item>
+        <item quantity="few">%d أهداف</item>
+        <item quantity="many">%d هدفاً</item>
+        <item quantity="other">%d هدف</item>
+    </plurals>
+    <plurals name="count_salaries">
+        <item quantity="zero">لا رواتب</item>
+        <item quantity="one">راتب واحد</item>
+        <item quantity="two">راتبين</item>
+        <item quantity="few">%d رواتب</item>
+        <item quantity="many">%d راتباً</item>
+        <item quantity="other">%d راتب</item>
+    </plurals>
 
     <string name="an_title">التحليل</string>
     <string name="an_empty_title">لا شيء لتحليله بعد</string>
@@ -821,8 +879,8 @@
     <string name="backup_part_rules_detail">الأسماء التي تُصنَّف دون سؤال، والأسماء التي يُسأل عنها كل مرة، والأماكن المدمجة في مكان واحد</string>
     <string name="backup_part_lists">القوائم</string>
     <string name="backup_part_lists_detail">أنواع الرسائل التي علّمتها أو استبعدتها، والمرسلون المُتجاهَلون أو المضافون</string>
-    <string name="backup_part_budgets">الميزانيات</string>
-    <string name="backup_part_budgets_detail">خطط ميزانيتك</string>
+    <string name="backup_part_budgets">الميزانيات والأهداف</string>
+    <string name="backup_part_budgets_detail">خطط ميزانيتك وأهداف ادخارك</string>
     <string name="backup_part_count">%1$s · %2$d</string>
     <string name="backup_save_title">ما الذي يُحفظ</string>
     <string name="backup_save_intro">يمكن إعطاء ملف التصنيفات والتصنيفات المتعلَّمة والقوائم لشخص آخر، ليستورده إلى جانب ما لديه.</string>
@@ -843,6 +901,31 @@
     <string name="set_no_scan_yet">لا فحص بعد</string>
     <string name="set_last_scan">آخر فحص %1$s</string>
     <string name="set_status_up_to_date">كل شيء محدّث</string>
+    <string name="money_title">يبدو أن %1$s بنك أو محفظة</string>
+    <string name="money_evidence_moves">%1$s، ورصيده يتغيّر مع كل واحدة</string>
+    <string name="money_evidence_quotes">%1$s تذكر رصيدًا</string>
+    <string name="money_ask_title">قراءة رسائل %1$s؟</string>
+    <string name="money_ask_body">اسمه لا يشبه اسم بنك، لذا تُستبعد رسائله. اقرأها لتُسجَّل مدفوعاته ورصيده كما تُسجَّل مدفوعات بنكك.</string>
+    <string name="money_read">اقرأها</string>
+    <string name="money_not_mine">ليست لي</string>
+    <string name="setup_money_title">تبدو هذه بنوكًا أو محافظ</string>
+    <string name="setup_money_body">أسماؤها لا تشبه أسماء البنوك، لكن رسائلها تذكر رصيدًا يتغيّر مع كل دفعة. اقرأ ما يخصك منها.</string>
+    <string name="scanlog_learned_words">كلمات تعلّمها من أنواع الرسائل المحسومة: %1$d</string>
+    <string name="scanlog_learned_reads">قُرئت من الكلمات المتعلَّمة: %1$d</string>
+    <string name="trace_learned">حسمتها كلماتها: «%1$s» تعني %2$s في رسائلك التي حسمتها الأرصدة أو إجاباتك</string>
+    <string name="reading_amount">المبلغ</string>
+    <string name="reading_balance">الرصيد بعدها</string>
+    <string name="reading_no_balance">غير مذكور</string>
+    <string name="reading_shop">المتجر أو الشخص</string>
+    <string name="reading_no_shop">لا أحد مذكور</string>
+    <string name="reading_title">اقرأها بشكل مختلف</string>
+    <string name="reading_body">اختر ما تقوله هذه الرسالة، فتُقرأ كل رسالة مكتوبة مثلها بالطريقة نفسها.</string>
+    <string name="reading_wrong">قُرئت خطأ؟ أرِ ريال</string>
+    <string name="trace_fields_taught">أريتَ ريال أين تذكر الرسائل المشابهة المبلغ أو الرصيد أو المتجر</string>
+    <string name="trace_fields_learned">أظهرت الأرصدة أيّ مبالغها تحرّك وأيّها الرصيد بعدها</string>
+    <string name="scanlog_fields_learned">أنواع رسائل حدّدت الأرصدة مبلغها ورصيدها: %1$d</string>
+    <string name="log_reading_taught">أريتَ ريال أين تذكر رسائل %1$s المشابهة بياناتها</string>
+    <string name="scanlog_money_senders">مستبعدة لكنها تبدو بنوكًا أو محافظ: %1$s</string>
     <plurals name="set_status_new_messages">
         <item quantity="zero">لا رسائل جديدة</item>
         <item quantity="one">رسالة جديدة بانتظار القراءة</item>
@@ -901,7 +984,7 @@
         <item quantity="other">%d قاعدة</item>
     </plurals>
 
-    <string name="help_review">رسائل لم يستطع ريال قراءتها وحده. ولم يُسجَّل عنها شيء. عالِج الرسالة لتُسجَّل، أو تجاهلها لتقول إنها لم تكن معاملة أصلاً.\n\nبعضها يعرض مبلغاً ولا يسأل إلا عن اتجاه المال. هذه رسائل لا تغطي كلماتك المفتاحية صياغتها بعد، مثل \"تم استخدام بطاقتك في…\" وما شابهها. والإجابة تسجّل المبلغ كما هو، ويمكنك اعتماد الكلمة التي أربكته ليُقرأ ما يشبهها تلقائياً.\n\nوالتحويلات تظهر هنا أيضاً: رسالتان تبدوان حركةً واحدة بين حساباتك أنت. وتأكيد الزوج يمنع احتسابه مصروفاً ودخلاً معاً.</string>
+    <string name="help_review">رسائل لم يستطع ريال قراءتها وحده. ولم يُسجَّل عنها شيء. عالِج الرسالة لتُسجَّل، أو تجاهلها لتقول إنها لم تكن معاملة أصلاً.\n\nبعضها يعرض مبلغاً ولا يسأل إلا عن اتجاه المال. هذه رسائل لا تغطي كلماتك المفتاحية صياغتها بعد، مثل \"تم استخدام بطاقتك في…\" وما شابهها. والإجابة تسجّل المبلغ كما هو، وتعلّم ريال كل رسالة مكتوبة بالطريقة نفسها، وتساعده كلماتها على قراءة رسائل جديدة تشبهها من أي مرسل.\n\nوالتحويلات تظهر هنا أيضاً: رسالتان تبدوان حركةً واحدة بين حساباتك أنت. وتأكيد الزوج يمنع احتسابه مصروفاً ودخلاً معاً.</string>
     <string name="help_needs_category">كل صف مكانٌ دفعت فيه، والأكبر أولاً. وتصنيف الصف يصنّف كل سجل تحته ويحفظ الإجابة، فلا يُسأل عن المكان نفسه مرتين.\n\nافتح الصف لترى سجلاته ولتقرأ الرسالة التي جاء منها كل سجل. وإن ألغيت تحديد بعضها، صُنِّف المحدَّد وحده دون حفظ قاعدة: فجزء من الاسم ليس إجابةً عن الاسم.\n\nو\"اترك البقية تحت أخرى\" يُفرغ القائمة دون الإجابة عنها. تحتفظ تلك السجلات بالتصنيف الذي آلت إليه، ويسأل عنها الفحص القادم من جديد.</string>
     <string name="help_categories">كل تصنيف وما بلغه في الفترة المعروضة، والمصروفات والدخل كلٌّ على حدة. افتح تصنيفاً لترى سجلاته، وأنشئ تصنيفك بالزر، وعدِّل أو احذف ما أنشأته أنت.\n\nوتحتها الأسماء التي تعلَّمها ريال: ما يصنّفه دون سؤال، وما طلبت أن تُسأل عنه في كل مرة.</string>
     <string name="help_accounts">الحسابات التي وجدها ريال في رسائل بنكك نفسها، وآخر رصيد ذكرته كل واحدة منها. والرصيد المقروء من رسالة تخمينٌ أول جيد لا أكثر، فافتح أي حساب لضبط الرقم الحقيقي والتاريخ الذي كان صحيحاً فيه.\n\nويحمل الحساب أيضاً أسماء المرسلين التابعين له، وبها تُوجَّه الرسالة إلى الرصيد الصحيح. وأرشفة حساب تُبقي سجلاته، لأن المال قد تحرّك فعلاً.</string>
@@ -939,6 +1022,8 @@
     <string name="log_budget_removed">أزلت الميزانية: %1$s</string>
     <string name="log_budget_deleted">حذفت خطة الميزانية: \"%1$s\"</string>
     <string name="log_budget_copied">نسخت خطة الميزانية: \"%1$s\" ← \"%2$s\"</string>
+    <string name="log_goal_saved">حفظت هدفًا: \"%1$s\"، %2$s</string>
+    <string name="log_goal_deleted">حذفت هدفًا: \"%1$s\"</string>
     <string name="log_category_set">حدَّدت التصنيف: \"%1$s\" ← %2$s</string>
     <string name="log_rule_saved_recat">حُفظت قاعدة: \"%1$s\" ← %2$s · وأُعيد تصنيف %3$s</string>
     <string name="log_filed">صنَّفت: %1$s من \"%2$s\" ← %3$s</string>
@@ -964,6 +1049,8 @@
     <string name="log_category_deleted">حذفت تصنيف \"%1$s\" · وانتقلت معاملاته إلى التصنيف الافتراضي</string>
     <string name="log_review_dismissed">تجاهلت عنصر مراجعة (%1$s، %2$s)</string>
     <string name="log_review_dismissed_smart"> · وحُفظ ذلك: %1$s تُجوهلت معه، وسيُتجاهل ما يشبهها تلقائياً (يمكن استعادتها متى شئت من المراجعة)</string>
+    <string name="log_taught_undone">تراجعتَ عن إجابة عن رسائل %1$s المشابهة</string>
+    <string name="log_review_unresolved">استُرجع السجل المضاف من رسالة %1$s، وعادت تنتظر في المراجعة</string>
     <string name="log_review_restored">استعدت عنصر مراجعة</string>
     <string name="log_review_restored_extra"> ومعه %1$s، ولم يعد هذا النوع يُتجاهل تلقائياً</string>
     <string name="log_word_out">صادر</string>
@@ -1071,6 +1158,8 @@
     <string name="log_setting_changed">غيَّرت إعداداً: %1$s</string>
     <string name="log_note_budget_on">تخطيط الميزانية مُفعَّل</string>
     <string name="log_note_budget_off">تخطيط الميزانية مُعطَّل</string>
+    <string name="log_note_goals_on">الأهداف مُفعَّلة</string>
+    <string name="log_note_goals_off">الأهداف مُعطَّلة</string>
     <string name="log_note_scan_open_on">الفحص عند فتح التطبيق مُفعَّل</string>
     <string name="log_note_scan_open_off">الفحص عند فتح التطبيق مُعطَّل</string>
     <string name="log_note_scan_range">مدى الفحص ← %1$s</string>
@@ -1105,6 +1194,7 @@
     <string name="scanlog_more_records">…سجلات أكثر مما يتسع له هذا السجل؛ وكلها تُقرأ وتُحتسب، غير أنها لم تعد توصَف واحداً واحداً</string>
     <string name="scanlog_more_skips">…رسائل متخطّاة أكثر، وكتم بقية سطور التخطي (والعدّ مستمر)</string>
     <string name="scanlog_removed_bogus">أُزيل %1$s لا يحملون أياً من حساباتك: %2$s</string>
+    <string name="scanlog_skip_advert_sender">%1$s · تُخطِّيت (مرسل إعلانات؛ أضفه من الإعدادات › القوائم إن كان بنكاً فعلاً)</string>
     <string name="scanlog_skip_numeric">%1$s · تُخطِّيت (مُرسِل رقمي = جهة اتصال شخصية؛ اعتمده من الإعدادات إن كان بنكاً فعلاً)</string>
     <string name="scanlog_skip_not_allowlisted">%1$s · تُخطِّيت (المُرسِل ليس في قائمتك المعتمَدة)</string>
     <string name="scanlog_skip_not_bank">%1$s · تُخطِّيت (ليس من بنوكك، فلا يستطيع تحريك مالك)</string>
@@ -1215,6 +1305,7 @@
     <string name="trace_asking">← سؤالك عن اتجاهها، بدل التخمين أو إسقاطها</string>
     <string name="skip_advert">إعلان، لا معاملة (\"%1$s\")</string>
     <string name="skip_not_moved">لم يتحرك مال (\"%1$s\")</string>
+    <string name="skip_info_only">دفعة في الطريق وليست مالاً وصل: إيداعها يأتي في رسالة خاصة به (\"%1$s\")</string>
     <string name="skip_no_kw_no_amount">لا كلمة سحب أو إيداع، ولا مبلغ أيضاً</string>
     <string name="skip_no_kw_many_amounts">لا كلمة سحب أو إيداع، ومبالغ للاختيار بينها: %1$d</string>
     <string name="skip_no_kw_unparsable">لا كلمة سحب أو إيداع، والمبلغ لا يُقرأ</string>

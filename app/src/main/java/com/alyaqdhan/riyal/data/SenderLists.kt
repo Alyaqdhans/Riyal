@@ -19,6 +19,9 @@ object SenderLists {
         /** A phone number: a person, never read unless added. */
         PHONE,
 
+        /** An advertiser ("AD-..."): offers and draws, never read unless added. */
+        ADVERT,
+
         /** Not a bank and not added, so the gate leaves it out. */
         LEFT_OUT,
     }
@@ -36,6 +39,15 @@ object SenderLists {
     fun isPhoneNumber(sender: String): Boolean =
         sender.isNotBlank() && sender.all { it.isDigit() || it in "+ -()" }
 
+    /**
+     * "AD-Example": advertising sender names begin "AD-", and what they send is offers
+     * and prize draws, never an account's money - even under a bank's name, which is how a
+     * bank's own promotions came to be read as its alerts. "ADCB" is a bank, not one.
+     */
+    fun isAdvertSender(sender: String): Boolean = advertPrefix.containsMatchIn(sender.trim())
+
+    private val advertPrefix = Regex("^AD[-_.]", RegexOption.IGNORE_CASE)
+
     private fun key(sender: String) = sender.trim().lowercase()
 
     fun statusOf(
@@ -48,6 +60,7 @@ object SenderLists {
         return when {
             ignored.any { key(it) == k } -> Status.IGNORED
             added.any { key(it) == k } -> if (isBank(sender, accounts)) Status.BANK else Status.ADDED
+            isAdvertSender(sender) -> Status.ADVERT
             isPhoneNumber(sender) -> Status.PHONE
             isBank(sender, accounts) -> Status.BANK
             else -> Status.LEFT_OUT
@@ -74,13 +87,13 @@ object SenderLists {
         (senders + ignored + added)
             .filter { it.isNotBlank() }
             .distinctBy { key(it) }
-            .map { Row(it.trim(), statusOf(it, accounts, ignored, added), isBank(it, accounts)) }
+            .map { Row(it.trim(), statusOf(it, accounts, ignored, added), isBank(it, accounts) && !isAdvertSender(it)) }
             .sortedWith(
                 compareBy<Row>(
                     {
                         when (it.status) {
                             Status.BANK, Status.ADDED -> 0
-                            Status.LEFT_OUT, Status.PHONE -> 1
+                            Status.LEFT_OUT, Status.PHONE, Status.ADVERT -> 1
                             Status.IGNORED -> 2
                         }
                     },

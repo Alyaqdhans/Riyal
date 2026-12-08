@@ -1,5 +1,6 @@
 package com.alyaqdhan.riyal.ui.compose
 
+import android.content.ActivityNotFoundException
 import androidx.core.net.toUri
 import android.content.Context
 import android.content.Intent
@@ -122,13 +123,7 @@ private fun notesMarkwon(context: Context): Markwon = Markwon.builder(context)
         }
 
         override fun configureConfiguration(builder: MarkwonConfiguration.Builder) {
-            builder.linkResolver { view, link ->
-                runCatching {
-                    view.context.startActivity(
-                        Intent(Intent.ACTION_VIEW, link.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
-                }
-            }
+            builder.linkResolver { view, link -> view.context.openLink(link) }
         }
     })
     .build()
@@ -172,11 +167,7 @@ fun UpdateDialogHost(vm: MainViewModel) {
     val needsPermission by vm.awaitingInstallPermission.collectAsState()
 
     fun openOnGitHub() {
-        runCatching {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, release.htmlUrl.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-        }
+        context.openLink(release.htmlUrl)
     }
 
     val pop = rememberDialogPop()
@@ -261,4 +252,13 @@ fun UpdateDialogHost(vm: MainViewModel) {
             }
         },
     )
+}
+
+/** Opens [url] in whatever the phone views links with; with nothing that can, it stays put. */
+fun Context.openLink(url: String) {
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (e: ActivityNotFoundException) {
+        // No browser on the phone: there is nowhere to send it.
+    }
 }

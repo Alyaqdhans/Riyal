@@ -105,6 +105,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("budgets_enabled", false)
         set(v) = sp.edit { putBoolean("budgets_enabled", v) }
 
+    var goalsEnabled: Boolean
+        get() = sp.getBoolean("goals_enabled", false)
+        set(v) = sp.edit { putBoolean("goals_enabled", v) }
+
     /**
      * Set once the user has checked the accounts the first scan proposed. Until then
      * Home shows the confirmation prompt, because balances read out of SMS are a good

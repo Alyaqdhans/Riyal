@@ -1,5 +1,6 @@
 package com.alyaqdhan.riyal
 
+import org.junit.Assert.assertNull
 import com.alyaqdhan.riyal.core.Money
 import com.alyaqdhan.riyal.core.Prefs
 import com.alyaqdhan.riyal.data.Categorizer
@@ -497,5 +498,18 @@ class SmsParserTest {
     fun `chat with no amount at all stays skipped`() {
         val r = parser.parse("Hi, are we still meeting tomorrow?")
         assertTrue(r is SmsParser.Result.Skipped)
+    }
+
+    @Test
+    fun `a payment announced as released is not money arriving`() {
+        // The bank holding the account sends the credit itself; this only says it is coming.
+        val notice = "Local Third Party Transfer of OMR 10.000 with Ref. 123456789012 has been " +
+            "released from Example Bank by order of EXAMPLE TRADING on 28/07/2026"
+        assertTrue(parser.parse(notice) is SmsParser.Result.Skipped)
+        // Not even a taught kind turns it into a record.
+        assertNull(parser.parseAs(notice, Direction.INCOME))
+        // The credit itself, by order of the same sender, still is one.
+        val credit = parser.parse("OMR 10.000 credited to your a/c ####1234 by order of EXAMPLE TRADING")
+        assertTrue(credit is SmsParser.Result.Parsed)
     }
 }
