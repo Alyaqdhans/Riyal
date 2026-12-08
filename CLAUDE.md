@@ -94,6 +94,12 @@ Arabic, RTL), light and dark. Package `com.alyaqdhan.riyal`. GitHub: Alyaqdhans/
   inverse colours (light over a dark theme, dark over a light one), and the owner wants
   them in the theme's own, so they take its highest surface. Material 3 has no newer
   notice component.
+- **One filter, everywhere.** Accounts and categories are chosen once for the app
+  (`vm.filter`, `RecordFilter`): the same filter button (`FilterButton`) on Home,
+  Transactions and Analysis opens the same `FilterSheet`, and each screen shows what it
+  holds as chips to take off (`ActiveFilters`). One account chosen narrows the figures to
+  it (`oneAccount`), transfers included. Home's budget card is a plan for everything and
+  ignores it; Transactions' kind chips are that list's own.
 - **Choices of dates are tiles** (`ui/compose/Presets.kt`: `PresetSheet`/`PresetGrid`),
   never a plain list of words. Each tile says what it covers, and all tiles are one size.
 - **Exact versions.** `androidx.compose.material3:material3:1.5.0` with

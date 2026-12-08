@@ -2,6 +2,10 @@
 
 package com.alyaqdhan.riyal.ui.screens
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.alyaqdhan.riyal.ui.compose.FilterSheet
+import com.alyaqdhan.riyal.ui.compose.ActiveFilters
+import com.alyaqdhan.riyal.ui.compose.FilterButton
 import com.alyaqdhan.riyal.ui.compose.moneyEvidence
 import com.alyaqdhan.riyal.ui.compose.MoneySenderDialog
 import com.alyaqdhan.riyal.data.Banks
@@ -118,17 +122,22 @@ fun HomeScreen(
     val moneySenders by vm.moneySenders.collectAsState()
     var askingAbout by remember { mutableStateOf<SenderEvidence?>(null) }
 
+    // The app's one filter: a bank or a category chosen here holds on Transactions and
+    // Analysis too, and theirs here. The budget is a plan for everything, so it is not.
+    val filter by vm.filter.collectAsState()
+    var showFilters by rememberSaveable { mutableStateOf(false) }
+    val shown = remember(txns, filter) { filter.apply(txns) }
     val currency = remember(txns) { Stats.primaryCurrency(txns, vm.prefs.defaultCurrency) }
-    val totals = remember(txns, currency, slice) {
-        Stats.totalsIn(txns, slice.start, slice.endExclusive, currency)
+    val totals = remember(shown, currency, slice, filter) {
+        Stats.totalsIn(shown, slice.start, slice.endExclusive, currency, filter.oneAccount)
     }
-    val topSpending = remember(txns, currency, slice) {
-        Stats.breakdownIn(txns, slice.start, slice.endExclusive, currency).take(4)
+    val topSpending = remember(shown, currency, slice, filter) {
+        Stats.breakdownIn(shown, slice.start, slice.endExclusive, currency, filter.oneAccount).take(4)
     }
     val pending = remember(reviews) { reviews.filter { it.state == ReviewItem.STATE_PENDING } }
     // The newest records of the period chosen above, so the dates switch the list too.
-    val recent = remember(txns, slice) {
-        txns.asSequence().filter { slice.contains(it.atMillis) }.take(8).toList()
+    val recent = remember(shown, slice) {
+        shown.asSequence().filter { slice.contains(it.atMillis) }.take(8).toList()
             .groupBy { localDateOf(it.atMillis) }
     }
     var picker by remember { mutableStateOf<Txn?>(null) }
@@ -194,7 +203,12 @@ fun HomeScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_home)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.tab_home)) },
+                actions = { FilterButton(filter.count) { showFilters = true } },
+            )
+        },
     ) { padding ->
         ScanRefresh(vm, Modifier.padding(padding)) {
             val list = rememberLazyListState()
@@ -211,6 +225,17 @@ fun HomeScreen(
                         txns = txns,
                         modifier = Modifier.padding(horizontal = 8.dp),
                     )
+                }
+                if (filter.count > 0) {
+                    item(key = "filters") {
+                        ActiveFilters(
+                            accounts = accounts,
+                            accountIds = filter.accounts,
+                            categoryIds = filter.categories,
+                            onRemoveAccount = vm::toggleFilterAccount,
+                            onRemoveCategory = vm::toggleFilterCategory,
+                        )
+                    }
                 }
                 item(key = "summary") { SummaryCard(totals, currency) }
                 if (budgetsOn) {
@@ -281,6 +306,19 @@ fun HomeScreen(
             }
             }
         }
+    }
+
+    if (showFilters) {
+        FilterSheet(
+            categories = remember(txns) { Categories.ALL.filter { cat -> txns.any { it.categoryId == cat.id } } },
+            accounts = accounts,
+            selectedCategoryIds = filter.categories,
+            selectedAccountIds = filter.accounts,
+            onToggleCategory = vm::toggleFilterCategory,
+            onToggleAccount = vm::toggleFilterAccount,
+            onClearAll = vm::clearFilter,
+            onDismiss = { showFilters = false },
+        )
     }
 
     askingAbout?.let { e ->

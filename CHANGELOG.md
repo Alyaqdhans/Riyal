@@ -106,6 +106,12 @@ is attached there.
   gone for good once the notice had gone. Settings › Deleted lists them, each with
   Restore: a record comes back at once, an account comes back with its records pointing
   at it again, and the sender it was deleted with is read again.
+- **One filter for the whole app, banks included.** Transactions had its filters, Analysis
+  its own row of accounts, and Home neither. Now the same filter button sits on all three
+  and opens the same choice of accounts and categories, and what is chosen on one holds on
+  every one - a bank chosen on Home is the bank Transactions lists and Analysis adds up -
+  shown on each as chips to take off one at a time. Home's budget is a plan for everything
+  and stays as it is.
 - Version 1.8.6 (versionCode 14). The parser's version is 14.
 
 ## 1.8.5 — 2026-11-09

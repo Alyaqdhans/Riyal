@@ -1,5 +1,6 @@
 package com.alyaqdhan.riyal.ui
 
+import kotlinx.coroutines.flow.update
 import com.alyaqdhan.riyal.data.BinAccount
 import com.alyaqdhan.riyal.data.BinRecord
 import com.alyaqdhan.riyal.data.TemplateLabel
@@ -896,6 +897,47 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Payments the bank took back, by payment id: counted in nothing, shown marked. */
     val reversed = store.reversed
+
+    /**
+     * Which accounts and categories the screens show: one choice for Home, Transactions and
+     * Analysis alike. Made on any of them, it holds on all of them until cleared - a bank
+     * chosen on Home is the bank Transactions lists and Analysis adds up. Empty is all.
+     */
+    data class RecordFilter(val accounts: Set<String> = emptySet(), val categories: Set<String> = emptySet()) {
+        val count: Int get() = accounts.size + categories.size
+
+        /** One account chosen: what the figures narrow to, its transfers in and out included. */
+        val oneAccount: String? get() = accounts.singleOrNull()
+
+        fun admits(t: Txn): Boolean =
+            (categories.isEmpty() || t.categoryId in categories) && (accounts.isEmpty() || accounts.any(t::touches))
+
+        fun apply(txns: List<Txn>): List<Txn> = if (count == 0) txns else txns.filter(::admits)
+    }
+
+    private val _filter = MutableStateFlow(RecordFilter())
+    val filter: StateFlow<RecordFilter> = _filter
+
+    init {
+        // An account deleted while it was chosen would leave every screen empty, with
+        // nothing to say why.
+        viewModelScope.launch {
+            store.accounts.collect { list ->
+                val ids = list.mapTo(HashSet()) { it.id }
+                _filter.update { f -> f.copy(accounts = f.accounts.filterTo(HashSet()) { it in ids }) }
+            }
+        }
+    }
+
+    fun toggleFilterAccount(id: String) =
+        _filter.update { f -> f.copy(accounts = if (id in f.accounts) f.accounts - id else f.accounts + id) }
+
+    fun toggleFilterCategory(id: String) =
+        _filter.update { f -> f.copy(categories = if (id in f.categories) f.categories - id else f.categories + id) }
+
+    fun clearFilter() {
+        _filter.value = RecordFilter()
+    }
 
     fun archiveTxn(txn: Txn, archive: Boolean) = viewModelScope.launch(Dispatchers.IO) {
         store.archiveTxn(txn, archive)

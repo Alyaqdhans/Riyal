@@ -6,6 +6,9 @@
 
 package com.alyaqdhan.riyal.ui.screens
 
+import com.alyaqdhan.riyal.ui.compose.FilterSheet
+import com.alyaqdhan.riyal.ui.compose.ActiveFilters
+import com.alyaqdhan.riyal.ui.compose.FilterButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.ui.unit.sp
@@ -153,22 +156,22 @@ fun AnalysisScreen(
     onOpenCategory: (String, TimeSlice, String?) -> Unit,
     onOpenPlace: (Stats.Place, TimeSlice, String?) -> Unit,
 ) {
-    val txns by vm.countedTxns.collectAsState()
+    val counted by vm.countedTxns.collectAsState()
     val accounts by vm.accounts.collectAsState()
     val budgets by vm.budgets.collectAsState()
     val budgetsOn by vm.budgetsOn.collectAsState()
     val placeGroups by vm.placeGroups.collectAsState()
-    val currency = remember(txns) { Stats.primaryCurrency(txns, vm.prefs.defaultCurrency) }
+    val currency = remember(counted) { Stats.primaryCurrency(counted, vm.prefs.defaultCurrency) }
 
     val slice by vm.analysisSlice.collectAsState()
-    var accountId by remember { mutableStateOf<String?>(null) }
+    // The app's one filter, as Home and Transactions hold it. One account chosen narrows
+    // every figure to it, its transfers in and out included; several, or categories, are
+    // the records the figures are made of.
+    val filter by vm.filter.collectAsState()
+    var showFilters by rememberSaveable { mutableStateOf(false) }
+    val txns = remember(counted, filter) { filter.apply(counted) }
+    val accountId = filter.oneAccount
     var donutType by remember { mutableStateOf(TxnType.EXPENSE) }
-
-    // Accounts can be deleted while a filter is pinned to one; drop back to All rather
-    // than showing an empty screen with no obvious cause.
-    LaunchedEffect(accounts) {
-        if (accountId != null && accounts.none { it.id == accountId }) accountId = null
-    }
 
     val totals = remember(txns, slice, currency, accountId) {
         Stats.totalsIn(txns, slice.start, slice.endExclusive, currency, accountId)
@@ -237,7 +240,7 @@ fun AnalysisScreen(
                 title = {
                     SearchTitle(
                         title = stringResource(R.string.an_title),
-                        searchable = txns.isNotEmpty() && pager.targetPage == AnalysisTab.PLACES.ordinal,
+                        searchable = counted.isNotEmpty() && pager.targetPage == AnalysisTab.PLACES.ordinal,
                         open = searching,
                         field = search,
                         placeholder = stringResource(R.string.places_search),
@@ -245,12 +248,13 @@ fun AnalysisScreen(
                         onClose = ::closeSearch,
                     )
                 },
+                actions = { if (!searching) FilterButton(filter.count) { showFilters = true } },
             )
         },
     ) { padding ->
         ScanRefresh(vm, Modifier.padding(padding)) {
         Column {
-            if (txns.isEmpty()) {
+            if (counted.isEmpty()) {
                 val scroll = rememberScrollState()
                 ScrollThumb(scroll, Modifier.fillMaxSize(), bottom = toolbarSpace) {
                 Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
@@ -273,18 +277,24 @@ fun AnalysisScreen(
                 }
             }
 
-            // The account filter sits outside the scroll: it scopes everything below,
+            // What the filter holds sits outside the scroll: it scopes everything below,
             // so it should never scroll out of sight while you read the numbers.
-            AccountChips(accounts, accountId, onSelect = { accountId = it })
+            ActiveFilters(
+                accounts = accounts,
+                accountIds = filter.accounts,
+                categoryIds = filter.categories,
+                onRemoveAccount = vm::toggleFilterAccount,
+                onRemoveCategory = vm::toggleFilterCategory,
+                modifier = Modifier.padding(top = 6.dp),
+            )
 
             val scroll = rememberScrollState()
-            // Sent by Home's Top spending: its period is already this one, and the rest of
-            // what that card counts is every account's spending, so the wheel shows the
-            // same categories, at the top of the overview.
+            // Sent by Home's Top spending: its period is already this one, and the filter is
+            // the one Home showed, so the wheel shows spending in the same categories, at
+            // the top of the overview.
             val fromHome by vm.analysisFromHome.collectAsState()
             LaunchedEffect(fromHome) {
                 if (!fromHome) return@LaunchedEffect
-                accountId = null
                 donutType = TxnType.EXPENSE
                 pager.scrollToPage(AnalysisTab.OVERVIEW.ordinal)
                 scroll.scrollTo(0)
@@ -689,6 +699,19 @@ fun AnalysisScreen(
             }
         }
         }
+    }
+
+    if (showFilters) {
+        FilterSheet(
+            categories = remember(counted) { Categories.ALL.filter { cat -> counted.any { it.categoryId == cat.id } } },
+            accounts = accounts,
+            selectedCategoryIds = filter.categories,
+            selectedAccountIds = filter.accounts,
+            onToggleCategory = vm::toggleFilterCategory,
+            onToggleAccount = vm::toggleFilterAccount,
+            onClearAll = vm::clearFilter,
+            onDismiss = { showFilters = false },
+        )
     }
 }
 

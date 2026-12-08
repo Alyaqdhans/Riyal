@@ -2,6 +2,18 @@
 
 package com.alyaqdhan.riyal.ui.compose
 
+import com.alyaqdhan.riyal.data.Categories
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Badge
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.horizontalScroll
@@ -136,4 +148,58 @@ private fun SectionHeader(@DrawableRes icon: Int, text: String) {
         )
         Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     }
+}
+
+/** The filters' button: its badge says how many accounts and categories are chosen. */
+@Composable
+fun FilterButton(count: Int, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        BadgedBox(badge = { if (count > 0) Badge { Text(count.toString()) } }) {
+            Icon(painterResource(R.drawable.ic_sym_filter_list), contentDescription = stringResource(R.string.txn_filters))
+        }
+    }
+}
+
+/**
+ * What the filters hold, as chips to take off one at a time. The same choice holds on
+ * every screen, so each says when it shows less than everything, and what.
+ */
+@Composable
+fun ActiveFilters(
+    accounts: List<Account>,
+    accountIds: Set<String>,
+    categoryIds: Set<String>,
+    onRemoveAccount: (String) -> Unit,
+    onRemoveCategory: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (accountIds.isEmpty() && categoryIds.isEmpty()) return
+    val chosen = accounts.filter { it.id in accountIds }
+    LazyRow(
+        modifier,
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(chosen, key = { "a-" + it.id }) { acc ->
+            InputChip(
+                selected = true,
+                onClick = { onRemoveAccount(acc.id) },
+                label = { Text(acc.displayName) },
+                trailingIcon = { RemoveIcon() },
+            )
+        }
+        items(categoryIds.toList(), key = { "c-$it" }) { id ->
+            InputChip(
+                selected = true,
+                onClick = { onRemoveCategory(id) },
+                label = { Text(Categories.byId(id).name) },
+                trailingIcon = { RemoveIcon() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun RemoveIcon() {
+    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_remove), modifier = Modifier.size(18.dp))
 }
