@@ -112,6 +112,13 @@ is attached there.
   every one - a bank chosen on Home is the bank Transactions lists and Analysis adds up -
   shown on each as chips to take off one at a time. Home's budget is a plan for everything
   and stays as it is.
+- **Goals.** Say what you are saving for and how much ("A car", OMR 5,000.000), and what is
+  put by already, and Home shows how much of it is there and how long the rest takes at
+  the rate you saved over the last three full months: in days when it is close, else in
+  months and, where your salary is in the records, in salaries ("about 3 months (3
+  salaries), around March 2027"). Nothing needs keeping up: what came in and did not go
+  out since the goal was set is added to it. Switched on in Settings, beside Budget, and
+  backed up with the budgets.
 - Version 1.8.6 (versionCode 14). The parser's version is 14.
 
 ## 1.8.5 — 2026-11-09

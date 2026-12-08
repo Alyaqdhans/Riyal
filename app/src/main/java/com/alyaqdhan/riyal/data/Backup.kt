@@ -13,7 +13,8 @@ import org.json.JSONObject
  * to import rather than something that wipes yours.
  *
  * A backup is the store's own JSON with only the chosen parts' keys in it, plus the
- * settings that belong to a part ([IGNORED_SENDERS], [ADDED_SENDERS], [BUDGETS_ON]) and
+ * settings that belong to a part ([IGNORED_SENDERS], [ADDED_SENDERS], [BUDGETS_ON],
+ * [GOALS_ON]) and
  * the list of parts. One saved before parts existed is the whole store file, and reads
  * as every part it has anything in.
  */
@@ -28,8 +29,11 @@ object Backup {
     /** Whether budgets are switched on, from settings. */
     const val BUDGETS_ON = "budgetsOn"
 
+    /** Whether goals are switched on, from settings. */
+    const val GOALS_ON = "goalsOn"
+
     /** The keys that live in settings rather than in the store's file. */
-    val SETTINGS_KEYS = listOf(IGNORED_SENDERS, ADDED_SENDERS, BUDGETS_ON)
+    val SETTINGS_KEYS = listOf(IGNORED_SENDERS, ADDED_SENDERS, BUDGETS_ON, GOALS_ON)
 
     /** What a backup can hold, each saved and brought back on its own. */
     enum class Part(@param:StringRes val label: Int, @param:StringRes val detail: Int, val keys: List<String>) {
@@ -57,8 +61,12 @@ object Backup {
             listOf("skeleton", "labels", "fields", "muted", IGNORED_SENDERS, ADDED_SENDERS),
         ),
 
-        /** Budget plans, and whether budgets are on. */
-        BUDGETS(R.string.backup_part_budgets, R.string.backup_part_budgets_detail, listOf("budgets", BUDGETS_ON)),
+        /** Budget plans and goals, and whether each is on. */
+        BUDGETS(
+            R.string.backup_part_budgets,
+            R.string.backup_part_budgets_detail,
+            listOf("budgets", BUDGETS_ON, "goals", GOALS_ON),
+        ),
     }
 
     /** Message text, which a backup can leave out. */
@@ -105,7 +113,7 @@ object Backup {
             (root.optJSONArray("placeGroups")?.length() ?: 0)
         Part.LISTS -> (root.optJSONObject("labels")?.length() ?: 0) + (root.optJSONArray("muted")?.length() ?: 0) +
             (root.optJSONArray(IGNORED_SENDERS)?.length() ?: 0) + (root.optJSONArray(ADDED_SENDERS)?.length() ?: 0)
-        Part.BUDGETS -> root.optJSONArray("budgets")?.length() ?: 0
+        Part.BUDGETS -> (root.optJSONArray("budgets")?.length() ?: 0) + (root.optJSONArray("goals")?.length() ?: 0)
     }
 
     fun hasMessages(json: String): Boolean {
@@ -127,7 +135,7 @@ object Backup {
      *    Rules, budgets and records bring the categories they file into, even when the
      *    categories themselves were not chosen;
      *  - rules, names asked about, taught and dismissed kinds of message, ignored and
-     *    added senders and budgets are added where nothing here says otherwise: on any
+     *    added senders, budgets and goals are added where nothing here says otherwise: on any
      *    disagreement, what is already here stays.
      *
      * [builtIn] is every built-in category, in each language it is named in.
@@ -311,6 +319,15 @@ object Backup {
             budgets.put(JSONObject(b.toString()).put("id", id).put("lines", lines))
         }
         if (theirs.optBoolean(BUDGETS_ON)) mine.put(BUDGETS_ON, true)
+
+        // Goals: one with an id already here is that one, and this phone's stays.
+        val goals = mine.optJSONArray("goals") ?: JSONArray().also { mine.put("goals", it) }
+        val goalIds = goals.objects().mapTo(HashSet()) { it.getString("id") }
+        for (g in theirs.optJSONArray("goals").objects()) {
+            if (!goalIds.add(g.getString("id"))) continue
+            goals.put(JSONObject(g.toString()))
+        }
+        if (theirs.optBoolean(GOALS_ON)) mine.put(GOALS_ON, true)
     }
 
     /** Every message the store holds, as (sender, text): what labels are carried over through. */

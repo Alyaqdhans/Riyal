@@ -219,6 +219,27 @@ class BackupTest {
     }
 
     @Test
+    fun `goals come with the budgets, and one already here stays`() {
+        val friend = theirs(
+            """{"v":2,
+                "goals":[{"id":"goal_a","name":"Their car","target":9000000,"cur":"OMR","start":0,"since":1},
+                         {"id":"goal_b","name":"A trip","target":800000,"cur":"OMR","start":0,"since":1}],
+                "goalsOn":true}"""
+        )
+        val here = mine().put(
+            "goals",
+            JSONArray().put(JSONObject().put("id", "goal_a").put("name", "My car").put("target", 5000000).put("cur", "OMR")),
+        )
+        val merged = Backup.merge(here, friend, setOf(Part.BUDGETS), builtIn)
+        val goals = merged.getJSONArray("goals")
+        assertEquals(listOf("My car", "A trip"), (0 until goals.length()).map { goals.getJSONObject(it).getString("name") })
+        assertTrue(merged.getBoolean(Backup.GOALS_ON))
+        // Counted with the budgets they travel with.
+        val saved = """{"v":2,"parts":["budgets"],"budgets":[{"id":"bp"}],"goals":[{"id":"g"},{"id":"h"}]}"""
+        assertEquals(mapOf(Part.BUDGETS to 3), Backup.contents(saved))
+    }
+
+    @Test
     fun `records replace these, filed under the categories they came with`() {
         val merged = Backup.merge(mine(), JSONObject(store), setOf(Part.RECORDS), builtIn)
         val txn = merged.getJSONArray("txns").getJSONObject(0)

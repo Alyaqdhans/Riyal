@@ -709,6 +709,44 @@
     <string name="budget_delete_title">حذف هذه الخطة؟</string>
     <string name="budget_delete_body">ستُحذف \"%1$s\" وحدودها. ومعاملاتك تبقى كما هي.</string>
     <string name="budget_bar_amounts">%1$s / %2$s</string>
+    <string name="goals_title">الأهداف</string>
+    <string name="set_goals_detail">ادّخر لبلوغ مبلغ، وتظهر في الرئيسية</string>
+    <string name="goals_none_title">ادّخر لشيء ما</string>
+    <string name="goals_none_body">حدّد مبلغًا، واعرف كم يستغرق بلوغه بالمعدل الذي تدّخر به.</string>
+    <string name="goals_add">أضف هدفًا</string>
+    <string name="goal_new">هدف جديد</string>
+    <string name="goal_edit">تعديل الهدف</string>
+    <string name="goal_name">لأجل ماذا</string>
+    <string name="goal_target">المبلغ المطلوب</string>
+    <string name="goal_saved">المدّخر حتى الآن</string>
+    <string name="goal_saved_hint">ما تدّخره من الآن يُضاف إليه</string>
+    <string name="goal_progress">%1$s من %2$s</string>
+    <string name="goal_reached">تحقّق</string>
+    <string name="goal_eta_days">يتبقى نحو %1$s</string>
+    <string name="goal_eta_months">نحو %1$s، قرابة %2$s</string>
+    <string name="goal_eta_salaries">نحو %1$s (%2$s)، قرابة %3$s</string>
+    <string name="goal_too_far">أكثر من عشر سنوات بهذا المعدل</string>
+    <string name="goal_not_closer">لا يقترب: خرج مؤخرًا أكثر مما دخل</string>
+    <string name="goal_no_pace">تظهر المدة متى ما اكتمل شهر في سجلاتك</string>
+    <string name="goal_pace">تدّخر مؤخرًا %1$s في الشهر، في المتوسط</string>
+    <string name="goal_delete_title">حذف هذا الهدف؟</string>
+    <string name="goal_delete_body">سيُحذف \"%1$s\". ومعاملاتك تبقى كما هي.</string>
+    <plurals name="count_goals">
+        <item quantity="zero">لا أهداف</item>
+        <item quantity="one">هدف واحد</item>
+        <item quantity="two">هدفان</item>
+        <item quantity="few">%d أهداف</item>
+        <item quantity="many">%d هدفاً</item>
+        <item quantity="other">%d هدف</item>
+    </plurals>
+    <plurals name="count_salaries">
+        <item quantity="zero">لا رواتب</item>
+        <item quantity="one">راتب واحد</item>
+        <item quantity="two">راتبين</item>
+        <item quantity="few">%d رواتب</item>
+        <item quantity="many">%d راتباً</item>
+        <item quantity="other">%d راتب</item>
+    </plurals>
 
     <string name="an_title">التحليل</string>
     <string name="an_empty_title">لا شيء لتحليله بعد</string>
@@ -840,8 +878,8 @@
     <string name="backup_part_rules_detail">الأسماء التي تُصنَّف دون سؤال، والأسماء التي يُسأل عنها كل مرة، والأماكن المدمجة في مكان واحد</string>
     <string name="backup_part_lists">القوائم</string>
     <string name="backup_part_lists_detail">أنواع الرسائل التي علّمتها أو استبعدتها، والمرسلون المُتجاهَلون أو المضافون</string>
-    <string name="backup_part_budgets">الميزانيات</string>
-    <string name="backup_part_budgets_detail">خطط ميزانيتك</string>
+    <string name="backup_part_budgets">الميزانيات والأهداف</string>
+    <string name="backup_part_budgets_detail">خطط ميزانيتك وأهداف ادخارك</string>
     <string name="backup_part_count">%1$s · %2$d</string>
     <string name="backup_save_title">ما الذي يُحفظ</string>
     <string name="backup_save_intro">يمكن إعطاء ملف التصنيفات والتصنيفات المتعلَّمة والقوائم لشخص آخر، ليستورده إلى جانب ما لديه.</string>
@@ -983,6 +1021,8 @@
     <string name="log_budget_removed">أزلت الميزانية: %1$s</string>
     <string name="log_budget_deleted">حذفت خطة الميزانية: \"%1$s\"</string>
     <string name="log_budget_copied">نسخت خطة الميزانية: \"%1$s\" ← \"%2$s\"</string>
+    <string name="log_goal_saved">حفظت هدفًا: \"%1$s\"، %2$s</string>
+    <string name="log_goal_deleted">حذفت هدفًا: \"%1$s\"</string>
     <string name="log_category_set">حدَّدت التصنيف: \"%1$s\" ← %2$s</string>
     <string name="log_rule_saved_recat">حُفظت قاعدة: \"%1$s\" ← %2$s · وأُعيد تصنيف %3$s</string>
     <string name="log_filed">صنَّفت: %1$s من \"%2$s\" ← %3$s</string>
@@ -1117,6 +1157,8 @@
     <string name="log_setting_changed">غيَّرت إعداداً: %1$s</string>
     <string name="log_note_budget_on">تخطيط الميزانية مُفعَّل</string>
     <string name="log_note_budget_off">تخطيط الميزانية مُعطَّل</string>
+    <string name="log_note_goals_on">الأهداف مُفعَّلة</string>
+    <string name="log_note_goals_off">الأهداف مُعطَّلة</string>
     <string name="log_note_scan_open_on">الفحص عند فتح التطبيق مُفعَّل</string>
     <string name="log_note_scan_open_off">الفحص عند فتح التطبيق مُعطَّل</string>
     <string name="log_note_scan_range">مدى الفحص ← %1$s</string>

@@ -1,5 +1,6 @@
 package com.alyaqdhan.riyal.ui
 
+import com.alyaqdhan.riyal.data.Goal
 import kotlinx.coroutines.flow.update
 import com.alyaqdhan.riyal.data.BinAccount
 import com.alyaqdhan.riyal.data.BinRecord
@@ -110,6 +111,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val accounts = store.accounts
     val balances = store.balances
     val budgets = store.budgets
+    val goals = store.goals
     val transfers = store.transfers
 
     val pendingTransfers: StateFlow<List<TransferProposal>> = store.transfers
@@ -450,6 +452,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _budgetsOn = MutableStateFlow(prefs.budgetsEnabled)
     val budgetsOn: StateFlow<Boolean> = _budgetsOn
 
+    // ─────────────────────────── goals ───────────────────────────
+
+    var goalsEnabled: Boolean
+        get() = prefs.goalsEnabled
+        set(v) {
+            prefs.goalsEnabled = v
+            _goalsOn.value = v
+        }
+
+    private val _goalsOn = MutableStateFlow(prefs.goalsEnabled)
+    val goalsOn: StateFlow<Boolean> = _goalsOn
+
     // ─────────────────────────── updates ───────────────────────────
 
     /**
@@ -749,6 +763,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             Verbose.flush()
         }
+
+    /** Saves a goal as its editor left it; a new one is given its id. */
+    fun saveGoal(goal: Goal) = viewModelScope.launch(Dispatchers.IO) {
+        val kept = if (goal.id.isBlank()) goal.copy(id = Goal.ID_PREFIX + UUID.randomUUID().toString().take(8)) else goal
+        store.saveGoal(kept)
+        Verbose.ok(R.string.log_goal_saved, kept.name, Money.format(kept.targetMinor, kept.currency))
+        Verbose.flush()
+    }
+
+    fun deleteGoal(id: String) = viewModelScope.launch(Dispatchers.IO) {
+        val name = goals.value.firstOrNull { it.id == id }?.name ?: id
+        store.deleteGoal(id)
+        Verbose.info(R.string.log_goal_deleted, name)
+        Verbose.flush()
+    }
 
     fun deleteBudget(id: String) = viewModelScope.launch(Dispatchers.IO) {
         val label = budgets.value.firstOrNull { it.id == id }?.label ?: id
@@ -1718,6 +1747,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // The view model outlives the wipe, so everything it keeps from the settings is
         // read again from settings that are now the defaults.
         _budgetsOn.value = prefs.budgetsEnabled
+        _goalsOn.value = prefs.goalsEnabled
         _autoConfirmOn.value = prefs.autoConfirmTransfers
         store.setAutoConfirmTransfers(prefs.autoConfirmTransfers)
         _accountsConfirmed.value = prefs.accountsConfirmed
@@ -1781,6 +1811,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         .put(Backup.IGNORED_SENDERS, JSONArray(prefs.excludedSenders.toList()))
         .put(Backup.ADDED_SENDERS, JSONArray(prefs.senderAllowlist.toList()))
         .put(Backup.BUDGETS_ON, prefs.budgetsEnabled)
+        .put(Backup.GOALS_ON, prefs.goalsEnabled)
 
     private fun partsText(parts: Set<Backup.Part>): String =
         Backup.Part.entries.filter { it in parts }.joinToString(", ") { Verbose.str(it.label) }
@@ -1856,6 +1887,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (after.has(Backup.BUDGETS_ON)) {
             prefs.budgetsEnabled = after.getBoolean(Backup.BUDGETS_ON)
             _budgetsOn.value = prefs.budgetsEnabled
+        }
+        if (after.has(Backup.GOALS_ON)) {
+            prefs.goalsEnabled = after.getBoolean(Backup.GOALS_ON)
+            _goalsOn.value = prefs.goalsEnabled
         }
         refreshSenderLists()
         _accountsConfirmed.value = prefs.accountsConfirmed

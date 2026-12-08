@@ -653,6 +653,36 @@
     <string name="budget_delete_title">Delete this plan?</string>
     <string name="budget_delete_body">\"%1$s\" and its caps will be removed. Your transactions are untouched.</string>
     <string name="budget_bar_amounts">%1$s / %2$s</string>
+    <string name="goals_title">Goals</string>
+    <string name="set_goals_detail">Save towards an amount, shown on Home</string>
+    <string name="goals_none_title">Save towards something</string>
+    <string name="goals_none_body">Set an amount, and see how long it takes at the rate you have been saving.</string>
+    <string name="goals_add">Add a goal</string>
+    <string name="goal_new">New goal</string>
+    <string name="goal_edit">Edit goal</string>
+    <string name="goal_name">What for</string>
+    <string name="goal_target">Amount to reach</string>
+    <string name="goal_saved">Saved so far</string>
+    <string name="goal_saved_hint">What you save from now on is added to it</string>
+    <string name="goal_progress">%1$s of %2$s</string>
+    <string name="goal_reached">Reached</string>
+    <string name="goal_eta_days">About %1$s to go</string>
+    <string name="goal_eta_months">About %1$s, around %2$s</string>
+    <string name="goal_eta_salaries">About %1$s (%2$s), around %3$s</string>
+    <string name="goal_too_far">Over ten years at this rate</string>
+    <string name="goal_not_closer">Not getting closer: lately more has gone out than came in</string>
+    <string name="goal_no_pace">How long it takes shows once a full month is in your records</string>
+    <string name="goal_pace">Saving %1$s a month lately, on average</string>
+    <string name="goal_delete_title">Delete this goal?</string>
+    <string name="goal_delete_body">\"%1$s\" will be removed. Your transactions are untouched.</string>
+    <plurals name="count_goals">
+        <item quantity="one">%d goal</item>
+        <item quantity="other">%d goals</item>
+    </plurals>
+    <plurals name="count_salaries">
+        <item quantity="one">%d salary</item>
+        <item quantity="other">%d salaries</item>
+    </plurals>
 
     <string name="an_title">Analysis</string>
     <string name="an_empty_title">Nothing to analyze yet</string>
@@ -772,8 +802,8 @@
     <string name="backup_part_rules_detail">Names filed under a category without asking, names always asked about, and places merged into one</string>
     <string name="backup_part_lists">Lists</string>
     <string name="backup_part_lists_detail">Kinds of message taught or dismissed, and senders ignored or added</string>
-    <string name="backup_part_budgets">Budgets</string>
-    <string name="backup_part_budgets_detail">Your budget plans</string>
+    <string name="backup_part_budgets">Budgets and goals</string>
+    <string name="backup_part_budgets_detail">Your budget plans and savings goals</string>
     <string name="backup_part_count">%1$s · %2$d</string>
     <string name="backup_save_title">What to save</string>
     <string name="backup_save_intro">A file of categories, learned categories and lists can be given to someone else, to import beside their own.</string>
@@ -895,6 +925,8 @@
     <string name="log_budget_removed">budget removed by you: %1$s</string>
     <string name="log_budget_deleted">budget plan deleted by you: \"%1$s\"</string>
     <string name="log_budget_copied">budget plan copied by you: \"%1$s\" → \"%2$s\"</string>
+    <string name="log_goal_saved">goal saved by you: \"%1$s\", %2$s</string>
+    <string name="log_goal_deleted">goal deleted by you: \"%1$s\"</string>
     <string name="log_category_set">category set by you: \"%1$s\" → %2$s</string>
     <string name="log_rule_saved_recat">rule saved: \"%1$s\" → %2$s · re-categorized %3$s</string>
     <string name="log_filed">filed by you: %1$s from \"%2$s\" → %3$s</string>
@@ -1001,6 +1033,8 @@
     <string name="log_setting_changed">setting changed by you: %1$s</string>
     <string name="log_note_budget_on">budget planning enabled</string>
     <string name="log_note_budget_off">budget planning disabled</string>
+    <string name="log_note_goals_on">goals enabled</string>
+    <string name="log_note_goals_off">goals disabled</string>
     <string name="log_note_scan_open_on">scan on app open enabled</string>
     <string name="log_note_scan_open_off">scan on app open disabled</string>
     <string name="log_note_scan_range">scan range → %1$s</string>

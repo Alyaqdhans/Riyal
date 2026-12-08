@@ -95,6 +95,10 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
     private val _budgets = MutableStateFlow<List<BudgetPlan>>(emptyList())
     val budgets: StateFlow<List<BudgetPlan>> = _budgets
 
+    /** Amounts saved towards, in the order they were set. */
+    private val _goals = MutableStateFlow<List<Goal>>(emptyList())
+    val goals: StateFlow<List<Goal>> = _goals
+
     /** Candidate transfers, in every state; the UI shows the pending ones. */
     private val _transfers = MutableStateFlow<List<TransferProposal>>(emptyList())
     val transfers: StateFlow<List<TransferProposal>> = _transfers
@@ -701,6 +705,20 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         persistLocked()
     }
 
+    // ─────────────────────────── goals ───────────────────────────
+
+    /** Saves [goal] in place of the one with its id, or after the others when it is new. */
+    suspend fun saveGoal(goal: Goal) = mutex.withLock {
+        val goals = _goals.value
+        _goals.value = if (goals.any { it.id == goal.id }) goals.map { if (it.id == goal.id) goal else it } else goals + goal
+        persistLocked()
+    }
+
+    suspend fun deleteGoal(id: String) = mutex.withLock {
+        _goals.value = _goals.value.filter { it.id != id }
+        persistLocked()
+    }
+
     // ─────────────────────────── user edits ───────────────────────────
 
     /**
@@ -1089,6 +1107,7 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         Categories.setCustom(emptyList())
         _accounts.value = emptyList()
         _budgets.value = emptyList()
+        _goals.value = emptyList()
         _transfers.value = emptyList()
         _lastSummary.value = null
         _labels.value = emptyMap()
@@ -1203,6 +1222,7 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
             _accounts.value = root.optJSONArray("accounts").toListOf(::accountFromJson).distinctBy { it.id }
             _budgets.value = root.optJSONArray("budgets").toListOf(::budgetFromJson)
                 .sortedByDescending { it.startMillis }
+            _goals.value = root.optJSONArray("goals").toListOf(::goalFromJson).distinctBy { it.id }
             _transfers.value = root.optJSONArray("transfers").toListOf(::transferFromJson)
                 .sortedByDescending { it.atMillis }
             root.optJSONObject("overrides")?.let { o ->
@@ -1321,6 +1341,7 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
             root.put("categories", JSONArray().apply { _categories.value.forEach { put(categoryToJson(it)) } })
             root.put("accounts", JSONArray().apply { _accounts.value.forEach { put(accountToJson(it)) } })
             root.put("budgets", JSONArray().apply { _budgets.value.forEach { put(budgetToJson(it)) } })
+            root.put("goals", JSONArray().apply { _goals.value.forEach { put(goalToJson(it)) } })
             root.put("transfers", JSONArray().apply { _transfers.value.forEach { put(transferToJson(it)) } })
             root.put("overrides", JSONObject().apply { overrides.forEach { (k, v) -> put(k, v) } })
             root.put("accountOverrides", JSONObject().apply { accountOverrides.forEach { (k, v) -> put(k, v) } })
@@ -1476,6 +1497,21 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         lines = o.optJSONObject("lines")?.let { l ->
             buildMap { for (k in l.keys()) l.optLong(k).takeIf { it > 0 }?.let { put(k, it) } }
         } ?: emptyMap(),
+    )
+
+    private fun goalToJson(g: Goal) = JSONObject().apply {
+        put("id", g.id); put("name", g.name)
+        put("target", g.targetMinor); put("cur", g.currency)
+        put("start", g.startMinor); put("since", g.sinceMillis)
+    }
+
+    private fun goalFromJson(o: JSONObject) = Goal(
+        id = o.getString("id"),
+        name = o.optString("name"),
+        targetMinor = o.getLong("target"),
+        currency = o.getString("cur"),
+        startMinor = o.optLong("start"),
+        sinceMillis = o.optLong("since"),
     )
 
     private fun transferToJson(t: TransferProposal) = JSONObject().apply {

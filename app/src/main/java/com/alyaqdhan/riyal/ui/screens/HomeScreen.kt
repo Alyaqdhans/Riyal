@@ -2,6 +2,7 @@
 
 package com.alyaqdhan.riyal.ui.screens
 
+import com.alyaqdhan.riyal.ui.compose.GoalsCard
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.alyaqdhan.riyal.ui.compose.FilterSheet
 import com.alyaqdhan.riyal.ui.compose.ActiveFilters
@@ -113,6 +114,8 @@ fun HomeScreen(
     val categoryUse by vm.categoryUse.collectAsState()
     val budgets by vm.budgets.collectAsState()
     val budgetsOn by vm.budgetsOn.collectAsState()
+    val goals by vm.goals.collectAsState()
+    val goalsOn by vm.goalsOn.collectAsState()
     val needsCategory by vm.needsCategoryCount.collectAsState()
     val needsAccountCheck by vm.accountsNeedConfirming.collectAsState()
     val setupDone by vm.setupDone.collectAsState()
@@ -123,7 +126,8 @@ fun HomeScreen(
     var askingAbout by remember { mutableStateOf<SenderEvidence?>(null) }
 
     // The app's one filter: a bank or a category chosen here holds on Transactions and
-    // Analysis too, and theirs here. The budget is a plan for everything, so it is not.
+    // Analysis too, and theirs here. The budget and the goals are plans for everything,
+    // so they are not.
     val filter by vm.filter.collectAsState()
     var showFilters by rememberSaveable { mutableStateOf(false) }
     val shown = remember(txns, filter) { filter.apply(txns) }
@@ -248,6 +252,18 @@ fun HomeScreen(
                             onSave = { plan, from -> vm.saveBudget(plan, from) },
                             onDelete = { vm.deleteBudget(it) },
                             categoryUse = categoryUse,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
+                }
+                if (goalsOn) {
+                    item(key = "goals") {
+                        GoalsCard(
+                            goals = goals,
+                            txns = txns,
+                            currency = currency,
+                            onSave = { vm.saveGoal(it) },
+                            onDelete = { vm.deleteGoal(it) },
                             modifier = Modifier.padding(horizontal = 16.dp),
                         )
                     }
