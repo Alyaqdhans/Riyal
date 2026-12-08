@@ -56,6 +56,10 @@ is attached there.
 - **Ahli Islamic is read.** Ahli Bank's Islamic window texts as "ahliislamic", one word, and
   "ahli" is matched only as a whole word, so none of its messages were read. It is a bank
   of its own now, named Ahli Islamic.
+- Material 3 1.5.0, the stable release, from rc01; Kotlin 2.5.0, Android Gradle Plugin
+  9.5.3, lifecycle 2.11.1 and Vico 3.4.0. Kotlin 2.5 warns of a result thrown away, which
+  the four places that open a link did with runCatching; they share `openLink` now, which
+  says what it gives up on.
 - Version 1.8.6 (versionCode 14). The parser's version is 13.
 
 ## 1.8.5 — 2026-11-09

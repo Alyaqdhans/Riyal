@@ -96,13 +96,13 @@ Arabic, RTL), light and dark. Package `com.alyaqdhan.riyal`. GitHub: Alyaqdhans/
   notice component.
 - **Choices of dates are tiles** (`ui/compose/Presets.kt`: `PresetSheet`/`PresetGrid`),
   never a plain list of words. Each tile says what it covers, and all tiles are one size.
-- **Exact versions.** `androidx.compose.material3:material3:1.5.0-rc01` with
+- **Exact versions.** `androidx.compose.material3:material3:1.5.0` with
   `@OptIn(ExperimentalMaterial3Api / ExperimentalMaterial3ExpressiveApi)`. Use its
   current APIs: `ListItem(onClick | checked/onCheckedChange, …) { headline }`,
   `rememberBottomSheetState(initialValue = SheetValue.Hidden)`,
   `SelectableDropdownMenuItem` for a menu choice, and `ToggleButtonDefaults.shapesFor` /
-  `colors` instead of the deprecated forms. The owner raises it when asked; rc01 sits
-  on stable Compose 1.12 (foundation and ui 1.12.0).
+  `colors` instead of the deprecated forms. The owner raises it when asked; 1.5.0 is the
+  stable release, on stable Compose.
 - **Every string in both languages.** `res/values/strings.xml` and
   `res/values-ar/strings.xml` must keep the same names and placeholders, with Arabic
   plurals given all six forms. Never hard-code user-visible text. A label in a tight
@@ -126,10 +126,10 @@ $env:JAVA_HOME='C:\Program Files\Android\Android Studio1\jbr'   # java on PATH i
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest --console=plain
 ```
 
-- AGP 9.5.1 with built-in Kotlin 2.4.21 and the Compose compiler plugin; Gradle 9.8.2;
+- AGP 9.5.3 with built-in Kotlin 2.5.0 and the Compose compiler plugin; Gradle 9.8.2;
   compileSdk and targetSdk 37, minSdk 29. AGP only asks for KGP 2.2.10; the Compose compiler plugin's
   Kotlin BOM raises it, so `kotlinComposePlugin` is the Kotlin the app compiles with.
-- Libraries must be built for that Kotlin or older (2.4.x). A library on a newer Kotlin
+- Libraries must be built for that Kotlin or older (2.5.x). A library on a newer Kotlin
   means raising `kotlinComposePlugin` first.
 - Count the tests in `app/build/test-results` rather than trusting the exit code alone.
 - The build is kept free of warnings: compiler, Gradle (`--warning-mode all`) and

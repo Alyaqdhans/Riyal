@@ -2,8 +2,7 @@
 
 package com.alyaqdhan.riyal.ui.screens
 
-import androidx.core.net.toUri
-import android.content.Intent
+import com.alyaqdhan.riyal.ui.compose.openLink
 import android.content.pm.ApplicationInfo
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -92,11 +91,7 @@ fun UpdatesScreen(vm: MainViewModel, onBack: () -> Unit, onOpenChangelog: () -> 
     val download by vm.download.collectAsState()
     val needsPermission by vm.awaitingInstallPermission.collectAsState()
 
-    fun open(url: String) {
-        runCatching {
-            context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
-    }
+    fun open(url: String) = context.openLink(url)
 
     Scaffold(
         topBar = {
@@ -339,11 +334,7 @@ fun ChangelogScreen(vm: MainViewModel, onBack: () -> Unit) {
     // a long press on a release opens the prompt for it, to see how it looks.
     val debuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
-    fun open(url: String) {
-        runCatching {
-            context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
-    }
+    fun open(url: String) = context.openLink(url)
 
     Scaffold(
         topBar = {
