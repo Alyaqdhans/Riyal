@@ -500,6 +500,8 @@
     <string name="cat_food">Food &amp; Dining</string>
     <string name="cat_groceries">Groceries</string>
     <string name="cat_transport">Transport &amp; Fuel</string>
+    <string name="cat_car">Car &amp; Service</string>
+    <string name="cat_publictransport">Public Transport</string>
     <string name="cat_bills">Phone &amp; Internet</string>
     <string name="cat_utilities">Utilities</string>
     <string name="cat_rent">Rent</string>

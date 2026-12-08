@@ -548,6 +548,8 @@
     <string name="cat_food">مطاعم ومأكولات</string>
     <string name="cat_groceries">بقالة</string>
     <string name="cat_transport">نقل ووقود</string>
+    <string name="cat_car">السيارة والصيانة</string>
+    <string name="cat_publictransport">النقل العام</string>
     <string name="cat_bills">هاتف وإنترنت</string>
     <string name="cat_utilities">كهرباء وماء</string>
     <string name="cat_rent">إيجار</string>

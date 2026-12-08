@@ -882,6 +882,7 @@ class ScanEngine(
         "fx=" + Currencies.fingerprint(),
         "skeleton=${Skeleton.VERSION}",
         "accounts=${AccountDiscovery.VERSION}",
+        "cats=${Categorizer.VERSION}",
         "excluded=" + prefs.excludedSenders.map { it.lowercase() }.sorted().joinToString(","),
         // What the user taught. Hashed, because there can be hundreds of templates.
         "taught=" + store.labels.value.entries.sortedBy { it.key }

@@ -60,6 +60,10 @@ is attached there.
   9.5.3, lifecycle 2.11.1 and Vico 3.4.0. Kotlin 2.5 warns of a result thrown away, which
   the four places that open a link did with runCatching; they share `openLink` now, which
   says what it gives up on.
+- **Car & Service and Public Transport.** Two new categories, out of "Transport & Fuel",
+  which held fuel, parking, taxis and buses at once: washes, tyres, parts and garages go to
+  Car & Service, and Mwasalat, buses, ferries and taxis to Public Transport. Records already
+  filed by the old list are filed again on the next scan; what you chose stays yours.
 - Version 1.8.6 (versionCode 14). The parser's version is 13.
 
 ## 1.8.5 — 2026-11-09

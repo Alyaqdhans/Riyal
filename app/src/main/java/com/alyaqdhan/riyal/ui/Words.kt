@@ -11,6 +11,8 @@ object Words {
         "food" to R.string.cat_food,
         "groceries" to R.string.cat_groceries,
         "transport" to R.string.cat_transport,
+        "car" to R.string.cat_car,
+        "publictransport" to R.string.cat_publictransport,
         "bills" to R.string.cat_bills,
         "utilities" to R.string.cat_utilities,
         "rent" to R.string.cat_rent,
