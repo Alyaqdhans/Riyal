@@ -15,6 +15,7 @@ is attached there.
 - **One period for the whole app.** Home and Analysis kept dates of their own; now, like
   the filter, the period chosen on one is the period on every one, Analysis's Places
   included.
+- A goal's bar is wavy, and holds still.
 - Version 1.8.7 (versionCode 15).
 
 ## 1.8.6 — 2026-12-08
