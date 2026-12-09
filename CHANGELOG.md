@@ -40,6 +40,9 @@ is attached there.
   built, then starts as a pull would, its indicator at the top; it reads at background
   priority, and the tabs no longer redraw at every step of it.
 - Settings has pull to refresh, like every tab, in place of its Scan now row.
+- **Notices follow you.** A notice and its Undo - a record archived, a message answered -
+  belonged to the screen that raised it and went when you left it. There is one for the
+  whole app now, shown over whichever tab or page is open, still swiped away either way.
 - Version 1.8.7 (versionCode 15).
 
 ## 1.8.6 — 2026-12-08

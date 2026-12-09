@@ -34,7 +34,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -55,7 +54,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.alyaqdhan.riyal.R
-import com.alyaqdhan.riyal.ui.compose.NoticeHost
 import com.alyaqdhan.riyal.ui.compose.SearchTitle
 import com.alyaqdhan.riyal.data.Stats
 import androidx.compose.foundation.text.input.clearText
@@ -112,7 +110,6 @@ fun TransactionsScreen(vm: MainViewModel) {
     val search = rememberTextFieldState()
     var searching by rememberSaveable { mutableStateOf(false) }
     val query = search.text.toString().trim()
-    val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     // Swiping is the only way to archive or remove a record and nothing on screen says
     // so, which left the gesture to be found by accident. The first time the list is seen,
@@ -216,8 +213,8 @@ fun TransactionsScreen(vm: MainViewModel) {
                     items(dayTxns, key = { it.id }, contentType = { "record" }) { txn ->
                         SwipeableTxnRow(
                             archived = archived,
-                            onArchive = { archiveWithUndo(vm, snackbar, scope, txn, !archived) },
-                            onRemove = { removeForGood(vm, snackbar, scope, txn) },
+                            onArchive = { archiveWithUndo(vm, txn, !archived) },
+                            onRemove = { removeForGood(vm, txn) },
                             removeLabel = removeLabelOf(txn),
                             tour = tour.takeIf { txn.id == touring },
                         ) {
@@ -237,8 +234,8 @@ fun TransactionsScreen(vm: MainViewModel) {
                 items(ranked, key = { it.id }, contentType = { "record" }) { txn ->
                     SwipeableTxnRow(
                         archived = archived,
-                        onArchive = { archiveWithUndo(vm, snackbar, scope, txn, !archived) },
-                        onRemove = { removeForGood(vm, snackbar, scope, txn) },
+                        onArchive = { archiveWithUndo(vm, txn, !archived) },
+                        onRemove = { removeForGood(vm, txn) },
                         removeLabel = removeLabelOf(txn),
                         tour = tour.takeIf { txn.id == touring },
                     ) {
@@ -258,11 +255,6 @@ fun TransactionsScreen(vm: MainViewModel) {
     }
 
     Scaffold(
-        // Clear of the floating toolbar, which is drawn over this screen by the activity
-        // and otherwise sits on top of the message and its Undo.
-        snackbarHost = {
-            NoticeHost(snackbar, modifier = Modifier.padding(bottom = toolbarSpace))
-        },
         topBar = {
             TopAppBar(
                 title = {

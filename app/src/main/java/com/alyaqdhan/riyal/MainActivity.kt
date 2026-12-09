@@ -2,6 +2,8 @@
 
 package com.alyaqdhan.riyal
 
+import com.alyaqdhan.riyal.ui.compose.toolbarSpace
+import com.alyaqdhan.riyal.ui.compose.NoticeHost
 import com.alyaqdhan.riyal.ui.nav.SetupActivity
 import android.content.Context
 import android.content.Intent
@@ -162,6 +164,10 @@ class MainActivity : AppCompatActivity() {
                 },
                 onStart = true,
             )
+        }
+
+        findViewById<ComposeView>(R.id.notices).setContent {
+            RiyalTheme { NoticeHost(Modifier.navigationBarsPadding().padding(bottom = toolbarSpace)) }
         }
 
         findViewById<ComposeView>(R.id.bottom_bar).setContent {

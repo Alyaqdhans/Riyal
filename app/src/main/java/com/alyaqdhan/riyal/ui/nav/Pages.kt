@@ -1,5 +1,12 @@
 package com.alyaqdhan.riyal.ui.nav
 
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import com.alyaqdhan.riyal.ui.compose.NoticeHost
 import com.alyaqdhan.riyal.ui.screens.DeletedScreen
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.net.toUri
@@ -69,7 +76,16 @@ abstract class PageActivity : AppCompatActivity() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             // Named Page(), not Content(): inside apply {} the ComposeView is the
             // innermost receiver, and an unqualified Content() would resolve to its own.
-            setContent { RiyalTheme { Page() } }
+            // The app's notice over every page too, so one raised on a tab or a page
+            // before this one is still there to read, and to undo.
+            setContent {
+                RiyalTheme {
+                    Box(Modifier.fillMaxSize()) {
+                        Page()
+                        NoticeHost(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding())
+                    }
+                }
+            }
         }
     }
 

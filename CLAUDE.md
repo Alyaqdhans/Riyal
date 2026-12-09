@@ -90,11 +90,14 @@ Arabic, RTL), light and dark. Package `com.alyaqdhan.riyal`. GitHub: Alyaqdhans/
   fade between the two, and never a text field always on the page. Searched now:
   Transactions (`Stats.search`: what a row says, or its amount), Analysis's Places, every
   Lists tab, the currency picker and the exchange rates.
-- **Notices follow the theme.** A screen's snackbars show through `NoticeHost`
+- **Notices follow the theme, and the app.** Snackbars show through `NoticeHost`
   (`ui/compose/Notice.kt`), never a bare `SnackbarHost`: Material draws them in the
   inverse colours (light over a dark theme, dark over a light one), and the owner wants
-  them in the theme's own, so they take its highest surface. Material 3 has no newer
-  notice component.
+  them in the theme's own, so they take its highest surface. There is one notice for
+  the whole app (`Notices.state`, shown from `Notices.scope`): MainActivity hosts it
+  above the toolbar and `PageActivity` over every page, so a notice raised anywhere
+  shows wherever the user goes and its Undo still answers. A screen never hosts its own.
+  It swipes away either way. Material 3 has no newer notice component.
 - **One filter, everywhere.** Accounts and categories are chosen once for the app
   (`vm.filter`, `RecordFilter`): the same filter button (`FilterButton`) on Home,
   Transactions and Analysis opens the same `FilterSheet`, and each screen shows what it

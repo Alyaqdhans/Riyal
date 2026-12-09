@@ -21,7 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -30,7 +29,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.alyaqdhan.riyal.R
-import com.alyaqdhan.riyal.ui.compose.NoticeHost
 import com.alyaqdhan.riyal.core.Money
 import com.alyaqdhan.riyal.data.Categories
 import com.alyaqdhan.riyal.data.Stats
@@ -92,8 +89,6 @@ fun CategoryDetailScreen(
     var accountId by rememberSaveable { mutableStateOf(initialAccountId) }
     var sort by rememberSaveable { mutableStateOf(TxnSort.NEWEST.name) }
     var editing by remember { mutableStateOf<Txn?>(null) }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
 
     LaunchedEffect(accounts) {
         if (accountId != null && accounts.none { it.id == accountId }) accountId = null
@@ -124,7 +119,6 @@ fun CategoryDetailScreen(
     }
 
     Scaffold(
-        snackbarHost = { NoticeHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(category.name) },
@@ -219,8 +213,8 @@ fun CategoryDetailScreen(
                     // each row was permanent deletion one mis-tap away.
                     SwipeableTxnRow(
                         archived = false,
-                        onArchive = { archiveWithUndo(vm, snackbar, scope, txn, archive = true) },
-                        onRemove = { removeForGood(vm, snackbar, scope, txn) },
+                        onArchive = { archiveWithUndo(vm, txn, archive = true) },
+                        onRemove = { removeForGood(vm, txn) },
                                     removeLabel = removeLabelOf(txn),
                     ) {
                         TxnRow(txn, onClick = { editing = txn }, accounts = accounts, showAccount = accountId == null)

@@ -39,7 +39,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,7 +51,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,7 +60,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alyaqdhan.riyal.R
-import com.alyaqdhan.riyal.ui.compose.NoticeHost
 import com.alyaqdhan.riyal.data.Categories
 import com.alyaqdhan.riyal.data.PlaceGroup
 import com.alyaqdhan.riyal.data.Stats
@@ -415,8 +412,6 @@ fun PlaceDetailScreen(
     var accountId by rememberSaveable { mutableStateOf(initialAccountId) }
     var sort by rememberSaveable { mutableStateOf(TxnSort.NEWEST.name) }
     var editing by remember { mutableStateOf<Txn?>(null) }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
 
     LaunchedEffect(accounts) {
         if (accountId != null && accounts.none { it.id == accountId }) accountId = null
@@ -434,7 +429,6 @@ fun PlaceDetailScreen(
     val title = group?.name ?: placeName
 
     Scaffold(
-        snackbarHost = { NoticeHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(unmasked(title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -545,8 +539,8 @@ fun PlaceDetailScreen(
                             items(records, key = { it.id }, contentType = { "record" }) { txn ->
                                 SwipeableTxnRow(
                                     archived = false,
-                                    onArchive = { archiveWithUndo(vm, snackbar, scope, txn, archive = true) },
-                                    onRemove = { removeForGood(vm, snackbar, scope, txn) },
+                                    onArchive = { archiveWithUndo(vm, txn, archive = true) },
+                                    onRemove = { removeForGood(vm, txn) },
                                     removeLabel = removeLabelOf(txn),
                                 ) {
                                     TxnRow(txn, onClick = { editing = txn }, accounts = accounts, showAccount = accountId == null)

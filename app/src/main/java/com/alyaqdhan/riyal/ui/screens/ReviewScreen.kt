@@ -2,6 +2,7 @@
 
 package com.alyaqdhan.riyal.ui.screens
 
+import com.alyaqdhan.riyal.ui.compose.Notices
 import com.alyaqdhan.riyal.ui.compose.ReadingPicker
 import com.alyaqdhan.riyal.ui.compose.ReadingChoices
 import com.alyaqdhan.riyal.data.TemplateFields
@@ -76,7 +77,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alyaqdhan.riyal.R
-import com.alyaqdhan.riyal.ui.compose.NoticeHost
 import com.alyaqdhan.riyal.ui.compose.Disclosure
 import com.alyaqdhan.riyal.core.Dates
 import com.alyaqdhan.riyal.core.Money
@@ -160,8 +160,9 @@ fun ReviewScreen(vm: MainViewModel, onBack: () -> Unit) {
     // than on an empty amount field.
     var resolving by remember { mutableStateOf<Resolving?>(null) }
     var showDismissed by remember { mutableStateOf(false) }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
+    // The app's notice: shown over whatever is open when it is raised, and kept past a step back.
+    val snackbar = Notices.state
+    val scope = Notices.scope
     val merged = stringResource(R.string.review_merged)
     val keptSeparate = stringResource(R.string.review_kept_separate)
     val restored = stringResource(R.string.review_restored)
@@ -190,7 +191,6 @@ fun ReviewScreen(vm: MainViewModel, onBack: () -> Unit) {
                     ) },
             )
         },
-        snackbarHost = { NoticeHost(snackbar) },
     ) { padding ->
         ScanRefresh(vm, Modifier.padding(padding)) {
         Column {
