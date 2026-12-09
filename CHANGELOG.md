@@ -4,7 +4,48 @@ Every release of Riyal, newest first. Released versions are condensed from their
 [GitHub release notes](https://github.com/Alyaqdhans/Riyal/releases); the APK for each
 is attached there.
 
-## 1.8.6 — unreleased (branch `1.8.6`)
+## 1.8.7 — unreleased (branch `1.8.7`)
+
+- **Income's changes the right colour.** Under Analysis's wheel, each category says how far
+  it moved since the period before; for income, a rise showed red and a fall green, as
+  spending's do. More coming in is green now.
+- **Oldest first is oldest first.** Transactions sorted by Oldest showed the same list as
+  Newest. And changing the order often left the list in its middle; it starts from the
+  top now.
+- **One period for the whole app.** Home and Analysis kept dates of their own; now, like
+  the filter, the period chosen on one is the period on every one, Analysis's Places
+  included.
+- A goal's bar is wavy, and holds still.
+- **Repair, and an update reads everything again.** Records kept the reading they were made
+  with, so a change to how messages are read in an update could leave older ones read the
+  old way. The first scan after every update now reads the whole inbox again. And Settings
+  › Repair reads every message again from a clean start - records, accounts, which payments
+  the bank took back - keeping what you taught, edited, archived or added by hand, and
+  shows what that would change ("12 records read differently", "Account gone: Example Bank
+  · 1234") before anything does. The "Where it lives" row, which only said "this phone
+  only", is gone.
+- **A tidier Home.** Its title is the app's name, large and bold in the app's colour. What
+  waits on you - Review, records needing a category, a sender to answer - is a bell in the
+  bar with a red count, opening a tray with the same rows, instead of a card among the
+  figures. And the latest records are left to the Transactions tab.
+- **Money sent back no longer counts twice.** When a transfer did not go through, the bank
+  sends the money back in a message of its own ("تم إسترجاع ر.ع 1.000 ... من <name>"),
+  which was read as money in beside the payment still counted as spent. The two are paired
+  now - same bank, amount and account, the same name first - and neither counts: the
+  payment is marked Reversed and the return Money back. A return that matches no payment
+  stays money in.
+- The sort button is an icon - the chosen order's - coloured when it is not newest first;
+  its menu names each order.
+- **A smooth start.** The scan on launch waits until the app has opened and every tab is
+  built, then starts as a pull would, its indicator at the top; it reads at background
+  priority, and the tabs no longer redraw at every step of it.
+- Settings has pull to refresh, like every tab, in place of its Scan now row.
+- **Notices follow you.** A notice and its Undo - a record archived, a message answered -
+  belonged to the screen that raised it and went when you left it. There is one for the
+  whole app now, shown over whichever tab or page is open, still swiped away either way.
+- Version 1.8.7 (versionCode 15).
+
+## 1.8.6 — 2026-12-08
 
 ### Reading messages
 

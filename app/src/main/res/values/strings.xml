@@ -161,12 +161,39 @@
     <string name="cur_rates_short">Fixed for the Gulf and the dollar</string>
     <string name="set_teach_short">Check your banks, answer a few questions</string>
     <string name="set_scan_on_open_detail">Look for new messages each time Riyal opens</string>
-    <string name="set_scan_now_detail">Read messages that arrived since the last scan</string>
     <string name="set_rescan_detail">Read the whole inbox again and rebuild your records</string>
     <string name="set_categories_detail">Your categories, and what Riyal has learned</string>
     <string name="set_budget_detail">Plan spending per category, shown on Home</string>
     <string name="set_deleted">Deleted</string>
     <string name="set_deleted_detail">Bring back an account, record or sender you removed</string>
+    <string name="set_repair">Repair</string>
+    <string name="set_repair_detail">Read every message again the way this version reads them</string>
+    <string name="set_repair_needs_sms">Needs SMS access</string>
+    <string name="repair_title">Reading again</string>
+    <string name="repair_checking">Every message is read again into a copy, from a clean start, the way this version reads them. Nothing changes until you say so.</string>
+    <string name="repair_none_title">Nothing to repair</string>
+    <string name="repair_none_body">Read again, everything comes out as it is now.</string>
+    <string name="repair_ready_title">Repair these?</string>
+    <string name="repair_apply">Repair</string>
+    <string name="repair_account_added">New account: %1$s</string>
+    <string name="repair_account_removed">Account gone: %1$s</string>
+    <string name="repair_keeps">What you taught, edited, archived or added by hand stays as it is.</string>
+    <plurals name="repair_changed">
+        <item quantity="one">%d record read differently</item>
+        <item quantity="other">%d records read differently</item>
+    </plurals>
+    <plurals name="repair_added">
+        <item quantity="one">%d record added</item>
+        <item quantity="other">%d records added</item>
+    </plurals>
+    <plurals name="repair_removed">
+        <item quantity="one">%d record removed</item>
+        <item quantity="other">%d records removed</item>
+    </plurals>
+    <plurals name="repair_reversed">
+        <item quantity="one">%d payment marked as taken back by the bank</item>
+        <item quantity="other">%d payments marked as taken back by the bank</item>
+    </plurals>
     <string name="deleted_title">Deleted</string>
     <string name="deleted_accounts">Accounts</string>
     <string name="deleted_records">Records</string>
@@ -283,7 +310,6 @@
     <string name="settings_language_arabic">العربية</string>
 
     <string name="home_net">Net</string>
-    <string name="home_recent_transactions">Recent transactions</string>
 
     <string name="home_sms_off_title">SMS access is off</string>
     <string name="home_sms_off_body">Reading happens only when you ask, and never leaves this phone.</string>
@@ -304,8 +330,6 @@
 
 
     <string name="home_empty_title">Nothing recorded yet</string>
-    <string name="home_period_empty">Nothing in %1$s</string>
-    <string name="home_period_empty_hint">Pick other dates above to see more.</string>
     <string name="home_empty_with_permission">Settings › Scan now reads your inbox, narrating everything it does.</string>
     <string name="home_empty_without_permission">Allow SMS reading, then scan whenever you choose.</string>
 
@@ -345,6 +369,8 @@
     <string name="row_account_time">%1$s · %2$s</string>
     <string name="row_reversed">Reversed</string>
     <string name="sheet_reversed_note">The bank took this payment back %1$s, so it counts towards nothing.</string>
+    <string name="row_money_back">Money back</string>
+    <string name="sheet_money_back_note">Sent back for a payment of the same amount, so neither counts towards anything.</string>
     <string name="row_not_counted">not counted</string>
     <string name="day_today">Today</string>
     <string name="day_yesterday">Yesterday</string>
@@ -782,7 +808,6 @@
     <string name="set_fresh_start">Nothing before %1$s is read, whichever range is picked.</string>
     <string name="set_read_older">Read older messages too</string>
 
-    <string name="set_scan_now">Scan now</string>
     <string name="set_scan_progress">%1$d of %2$d</string>
     <string name="set_scan_starting">starting…</string>
     <string name="set_rescan_all">Rescan everything</string>
@@ -791,7 +816,6 @@
     <string name="set_card_data">Your data</string>
     <string name="set_export_txns">Export transactions</string>
     <string name="set_verbose_log">Verbose log</string>
-    <string name="set_where_it_lives">Where it lives</string>
     <string name="set_backup">Backup</string>
     <string name="set_restore">Import from a backup</string>
     <string name="set_backup_messages">Include the message text</string>
@@ -813,7 +837,6 @@
     <string name="backup_import_action">Import</string>
     <string name="log_import_done">brought in from the backup: %1$s</string>
     <string name="log_import_nothing">that backup holds nothing to bring in, so nothing changed</string>
-    <string name="set_this_phone_only">this phone only</string>
     <string name="set_card_about">About</string>
     <string name="set_checking">checking…</string>
     <string name="set_update_available">%1$s available</string>
@@ -856,7 +879,7 @@
     </plurals>
     <string name="set_status_scanning">Reading your messages</string>
     <string name="set_status_failed">The last scan didn\'t finish</string>
-    <string name="set_status_never_body">Scan to build your records from your bank\'s messages</string>
+    <string name="set_status_never_body">Pull down to build your records from your bank\'s messages</string>
     <string name="set_stat_records">Records</string>
     <string name="set_stat_accounts">Accounts</string>
     <string name="set_stat_messages_read">Messages read</string>
@@ -928,6 +951,12 @@
     <string name="log_budget_copied">budget plan copied by you: \"%1$s\" → \"%2$s\"</string>
     <string name="log_goal_saved">goal saved by you: \"%1$s\", %2$s</string>
     <string name="log_goal_deleted">goal deleted by you: \"%1$s\"</string>
+    <string name="log_repair_started">repair: reading every message again into a copy</string>
+    <string name="log_repair_ready">repair: records added %1$d, removed %2$d, read differently %3$d; accounts gone %4$d, new %5$d</string>
+    <string name="log_repair_applied">repair: the copy replaced the records, by you</string>
+    <string name="log_repair_cancelled">repair: cancelled, nothing changed</string>
+    <string name="log_repair_stale">repair: the records changed while it read, so it reads again</string>
+    <string name="log_repair_failed">repair: stopped (%1$s), nothing changed</string>
     <string name="log_category_set">category set by you: \"%1$s\" → %2$s</string>
     <string name="log_rule_saved_recat">rule saved: \"%1$s\" → %2$s · re-categorized %3$s</string>
     <string name="log_filed">filed by you: %1$s from \"%2$s\" → %3$s</string>

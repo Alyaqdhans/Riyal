@@ -435,6 +435,8 @@ fun TxnEditSheet(
     onReadDifferently: ((TemplateFields) -> Unit)? = null,
     /** When the bank took this payment back, if it did. */
     reversedAt: Long? = null,
+    /** This is the money that came back for such a payment. */
+    moneyBack: Boolean = false,
     defaultCurrency: String = "OMR",
 ) {
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
@@ -488,6 +490,13 @@ fun TxnEditSheet(
                 if (reversedAt != null) {
                     Text(
                         stringResource(R.string.sheet_reversed_note, relativeTime(reversedAt)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                if (moneyBack) {
+                    Text(
+                        stringResource(R.string.sheet_money_back_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                     )

@@ -45,7 +45,8 @@ Arabic, RTL), light and dark. Package `com.alyaqdhan.riyal`. GitHub: Alyaqdhans/
   wavy components with `amplitude = 0` (`FlatWheel`/`FlatBar` in
   `ui/compose/Indicators.kt`), except `ScanBar` and `SiftBar`: the owner wants a scan's
   bar, and the bar over Needs review and Needs a category that fills as the pile is
-  worked through, to keep their wave.
+  worked through, to keep their wave. A goal's bar (`StillWaveBar`) keeps its wave too,
+  standing still (`waveSpeed = 0.dp`).
 - **Pages are activities, each with its own `res/layout`.** The phone's own transition
   plays between them (the owner's MyBattery app is the reference). Never set a window
   animation or `overridePendingTransition`. The five tabs are fragments that stay built
@@ -89,17 +90,21 @@ Arabic, RTL), light and dark. Package `com.alyaqdhan.riyal`. GitHub: Alyaqdhans/
   fade between the two, and never a text field always on the page. Searched now:
   Transactions (`Stats.search`: what a row says, or its amount), Analysis's Places, every
   Lists tab, the currency picker and the exchange rates.
-- **Notices follow the theme.** A screen's snackbars show through `NoticeHost`
+- **Notices follow the theme, and the app.** Snackbars show through `NoticeHost`
   (`ui/compose/Notice.kt`), never a bare `SnackbarHost`: Material draws them in the
   inverse colours (light over a dark theme, dark over a light one), and the owner wants
-  them in the theme's own, so they take its highest surface. Material 3 has no newer
-  notice component.
+  them in the theme's own, so they take its highest surface. There is one notice for
+  the whole app (`Notices.state`, shown from `Notices.scope`): MainActivity hosts it
+  above the toolbar and `PageActivity` over every page, so a notice raised anywhere
+  shows wherever the user goes and its Undo still answers. A screen never hosts its own.
+  It swipes away either way. Material 3 has no newer notice component.
 - **One filter, everywhere.** Accounts and categories are chosen once for the app
   (`vm.filter`, `RecordFilter`): the same filter button (`FilterButton`) on Home,
   Transactions and Analysis opens the same `FilterSheet`, and each screen shows what it
   holds as chips to take off (`ActiveFilters`). One account chosen narrows the figures to
   it (`oneAccount`), transfers included. Home's budget and goals cards are plans for
-  everything and ignore it; Transactions' kind chips are that list's own.
+  everything and ignore it; Transactions' kind chips are that list's own. The dates are
+  one choice too (`vm.slice`): Home, Analysis and its Places show the same period.
 - **Choices of dates are tiles** (`ui/compose/Presets.kt`: `PresetSheet`/`PresetGrid`),
   never a plain list of words. Each tile says what it covers, and all tiles are one size.
 - **Exact versions.** `androidx.compose.material3:material3:1.5.0` with
@@ -167,6 +172,7 @@ $env:JAVA_HOME='C:\Program Files\Android\Android Studio1\jbr'   # java on PATH i
 | `data/MoneySenders.kt` | Senders the gate leaves out, judged by what they send: `SenderEvidence` (messages, ones quoting a balance, balance proofs), carried across scans in `Store.senderEvidence` |
 | `data/AccountDiscovery.kt` | Banks list, accounts proposed from messages, routing a message to an account |
 | `data/Goals.kt` | A goal (an amount, what was put by and since when) and `Goals.estimate`: saved is that plus what came in and stayed since; the wait is the rest at the average net of the last full months, in days, months and salaries |
+| `data/Repair.kt` | Settings' Repair: the inbox read again into a copy of the store (`Store(fileName = Repair.FILE_NAME)`) seeded by `Store.repairSeed` with only what the user decided, accounts carried over by id (`Store.adoptAccounts`), compared (`Repair.compare`) and put in place (`Store.replaceWith`) only on the user's yes |
 | `data/TransferMatcher.kt` | Pairs an expense and an income across your own accounts |
 | `data/Updates.kt` | **All network code**: GitHub releases list + APK download. `ApkInstaller.kt` hands the file to Android via FileProvider |
 | `ui/MainViewModel.kt` | One VM for every screen, owned by `RiyalApp` (`Context.riyalViewModel`): scanning, setup flow, updates, edits |
@@ -240,7 +246,9 @@ $env:JAVA_HOME='C:\Program Files\Android\Android Studio1\jbr'   # java on PATH i
 
 The scan fingerprint includes the parser version, skeleton version, labels, excluded
 senders and FX overrides, so changing any of them makes the next scan re-read
-everything.
+everything. It holds the app's version code too, so every update reads the inbox again:
+a change to the reading does not always come with a version bump. What a full scan
+keeps across it - accounts, learned fields - Settings' Repair rebuilds from scratch.
 
 ## Gotchas
 
@@ -286,6 +294,10 @@ everything.
   (`Store.reversals`) and `Reversals.pair` matches it to the nearest payment from the same
   sender for the same amount within a week either side - banks send the two in either
   order. `countedTxns` leaves the payment out; Transactions shows it marked Reversed.
+  A transfer that did not go through comes back as money in of its own ("تم إسترجاع ...
+  من <name>", `Reversals.RETURN_WORDS`), read as income, and `Reversals.returned` pairs
+  that record with the payment it undoes (same sender, amount and account, the same name
+  first, then the nearest): neither counts, and the return is marked Money back.
 - An archived record counts towards nothing: no total, chart, budget, balance or count.
   Anything that shows a figure reads `vm.countedTxns` (`Store.countedTxns`, through
   `Stats.counted`), never `vm.txns`, which also holds the archived ones and is for the

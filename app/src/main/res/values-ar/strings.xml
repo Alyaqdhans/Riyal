@@ -161,12 +161,55 @@
     <string name="cur_rates_short">ثابتة للخليج والدولار</string>
     <string name="set_teach_short">راجع بنوكك وأجب عن بضعة أسئلة</string>
     <string name="set_scan_on_open_detail">البحث عن رسائل جديدة كلما فُتح ريال</string>
-    <string name="set_scan_now_detail">قراءة الرسائل التي وصلت منذ آخر فحص</string>
     <string name="set_rescan_detail">قراءة صندوق الوارد كاملًا من جديد وإعادة بناء سجلاتك</string>
     <string name="set_categories_detail">تصنيفاتك، وما تعلّمه ريال</string>
     <string name="set_budget_detail">خطط إنفاقك لكل تصنيف، وتظهر في الرئيسية</string>
     <string name="set_deleted">المحذوفات</string>
     <string name="set_deleted_detail">استرجع حسابًا أو سجلًا أو مرسلًا أزلته</string>
+    <string name="set_repair">إصلاح</string>
+    <string name="set_repair_detail">إعادة قراءة كل الرسائل كما يقرؤها هذا الإصدار</string>
+    <string name="set_repair_needs_sms">يحتاج إذن الرسائل</string>
+    <string name="repair_title">إعادة القراءة</string>
+    <string name="repair_checking">تُعاد قراءة كل الرسائل في نسخة، من بداية نظيفة، كما يقرؤها هذا الإصدار. ولا يتغير شيء حتى توافق.</string>
+    <string name="repair_none_title">لا شيء يحتاج إصلاحًا</string>
+    <string name="repair_none_body">بإعادة القراءة يبقى كل شيء كما هو الآن.</string>
+    <string name="repair_ready_title">إصلاح هذه؟</string>
+    <string name="repair_apply">إصلاح</string>
+    <string name="repair_account_added">حساب جديد: %1$s</string>
+    <string name="repair_account_removed">حساب يُزال: %1$s</string>
+    <string name="repair_keeps">ما علّمته أو عدّلته أو أرشفته أو أضفته بيدك يبقى كما هو.</string>
+    <plurals name="repair_changed">
+        <item quantity="zero">لا سجل يُقرأ بشكل مختلف</item>
+        <item quantity="one">يُقرأ سجل واحد بشكل مختلف</item>
+        <item quantity="two">يُقرأ سجلان بشكل مختلف</item>
+        <item quantity="few">تُقرأ %d سجلات بشكل مختلف</item>
+        <item quantity="many">يُقرأ %d سجلاً بشكل مختلف</item>
+        <item quantity="other">يُقرأ %d سجل بشكل مختلف</item>
+    </plurals>
+    <plurals name="repair_added">
+        <item quantity="zero">لا سجل يُضاف</item>
+        <item quantity="one">يُضاف سجل واحد</item>
+        <item quantity="two">يُضاف سجلان</item>
+        <item quantity="few">تُضاف %d سجلات</item>
+        <item quantity="many">يُضاف %d سجلاً</item>
+        <item quantity="other">يُضاف %d سجل</item>
+    </plurals>
+    <plurals name="repair_removed">
+        <item quantity="zero">لا سجل يُزال</item>
+        <item quantity="one">يُزال سجل واحد</item>
+        <item quantity="two">يُزال سجلان</item>
+        <item quantity="few">تُزال %d سجلات</item>
+        <item quantity="many">يُزال %d سجلاً</item>
+        <item quantity="other">يُزال %d سجل</item>
+    </plurals>
+    <plurals name="repair_reversed">
+        <item quantity="zero">لا دفعة استردها البنك</item>
+        <item quantity="one">تُعلَّم دفعة واحدة بأن البنك استردها</item>
+        <item quantity="two">تُعلَّم دفعتان بأن البنك استردهما</item>
+        <item quantity="few">تُعلَّم %d دفعات بأن البنك استردها</item>
+        <item quantity="many">تُعلَّم %d دفعة بأن البنك استردها</item>
+        <item quantity="other">تُعلَّم %d دفعة بأن البنك استردها</item>
+    </plurals>
     <string name="deleted_title">المحذوفات</string>
     <string name="deleted_accounts">الحسابات</string>
     <string name="deleted_records">السجلات</string>
@@ -315,7 +358,6 @@
     <string name="settings_language_arabic">العربية</string>
 
     <string name="home_net">الصافي</string>
-    <string name="home_recent_transactions">آخر المعاملات</string>
 
     <string name="home_sms_off_title">قراءة الرسائل متوقفة</string>
     <string name="home_sms_off_body">لا تُقرأ الرسائل إلا حين تطلب ذلك، ولا تغادر هذا الهاتف أبداً.</string>
@@ -344,8 +386,6 @@
 
 
     <string name="home_empty_title">لا شيء مُسجَّل بعد</string>
-    <string name="home_period_empty">لا شيء في %1$s</string>
-    <string name="home_period_empty_hint">اختر تواريخ أخرى في الأعلى لعرض المزيد.</string>
     <string name="home_empty_with_permission">الإعدادات › فحص الآن يقرأ رسائلك، ويشرح كل خطوة يقوم بها.</string>
     <string name="home_empty_without_permission">اسمح بقراءة الرسائل، ثم افحص متى شئت.</string>
 
@@ -385,6 +425,8 @@
     <string name="row_account_time">%1$s · %2$s</string>
     <string name="row_reversed">مُسترجَعة</string>
     <string name="sheet_reversed_note">استرجع البنك هذه الدفعة %1$s، فلا تُحسب في شيء.</string>
+    <string name="row_money_back">مبلغ مُعاد</string>
+    <string name="sheet_money_back_note">أُعيد عن دفعة بالمبلغ نفسه، فلا يُحسب أيٌّ منهما في شيء.</string>
     <string name="row_not_counted">غير محتسبة</string>
     <string name="day_today">اليوم</string>
     <string name="day_yesterday">أمس</string>
@@ -858,7 +900,6 @@
     <string name="set_fresh_start">لا يُقرأ شيء قبل %1$s، مهما كان المدى المختار.</string>
     <string name="set_read_older">اقرأ الرسائل الأقدم أيضاً</string>
 
-    <string name="set_scan_now">افحص الآن</string>
     <string name="set_scan_progress">%1$d من %2$d</string>
     <string name="set_scan_starting">يبدأ…</string>
     <string name="set_rescan_all">إعادة فحص كل شيء</string>
@@ -867,7 +908,6 @@
     <string name="set_card_data">بياناتك</string>
     <string name="set_export_txns">تصدير المعاملات</string>
     <string name="set_verbose_log">السجل التفصيلي</string>
-    <string name="set_where_it_lives">أين تُحفظ</string>
     <string name="set_backup">النسخ الاحتياطي</string>
     <string name="set_restore">استيراد من نسخة احتياطية</string>
     <string name="set_backup_messages">تضمين نص الرسائل</string>
@@ -889,7 +929,6 @@
     <string name="backup_import_action">استيراد</string>
     <string name="log_import_done">استُورد من النسخة الاحتياطية: %1$s</string>
     <string name="log_import_nothing">لا تحوي تلك النسخة شيئًا للاستيراد، فلم يتغير شيء</string>
-    <string name="set_this_phone_only">على هذا الهاتف وحده</string>
     <string name="set_card_about">عن التطبيق</string>
     <string name="set_checking">جارٍ التحقق…</string>
     <string name="set_update_available">%1$s متاح</string>
@@ -936,7 +975,7 @@
     </plurals>
     <string name="set_status_scanning">جارٍ قراءة رسائلك</string>
     <string name="set_status_failed">لم تكتمل آخر قراءة</string>
-    <string name="set_status_never_body">ابدأ القراءة لتُبنى سجلاتك من رسائل بنكك</string>
+    <string name="set_status_never_body">اسحب للأسفل لتُبنى سجلاتك من رسائل بنكك</string>
     <string name="set_stat_records">السجلات</string>
     <string name="set_stat_accounts">الحسابات</string>
     <string name="set_stat_messages_read">الرسائل المقروءة</string>
@@ -1024,6 +1063,12 @@
     <string name="log_budget_copied">نسخت خطة الميزانية: \"%1$s\" ← \"%2$s\"</string>
     <string name="log_goal_saved">حفظت هدفًا: \"%1$s\"، %2$s</string>
     <string name="log_goal_deleted">حذفت هدفًا: \"%1$s\"</string>
+    <string name="log_repair_started">الإصلاح: إعادة قراءة كل الرسائل في نسخة</string>
+    <string name="log_repair_ready">الإصلاح: سجلات تُضاف %1$d، وتُزال %2$d، وتُقرأ بشكل مختلف %3$d؛ وحسابات تُزال %4$d، وجديدة %5$d</string>
+    <string name="log_repair_applied">الإصلاح: حلّت النسخة محل السجلات، بموافقتك</string>
+    <string name="log_repair_cancelled">الإصلاح: أُلغي، ولم يتغير شيء</string>
+    <string name="log_repair_stale">الإصلاح: تغيّرت السجلات أثناء القراءة، فتُعاد القراءة</string>
+    <string name="log_repair_failed">الإصلاح: توقف (%1$s)، ولم يتغير شيء</string>
     <string name="log_category_set">حدَّدت التصنيف: \"%1$s\" ← %2$s</string>
     <string name="log_rule_saved_recat">حُفظت قاعدة: \"%1$s\" ← %2$s · وأُعيد تصنيف %3$s</string>
     <string name="log_filed">صنَّفت: %1$s من \"%2$s\" ← %3$s</string>

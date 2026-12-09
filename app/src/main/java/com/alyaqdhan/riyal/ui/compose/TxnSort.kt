@@ -2,13 +2,13 @@ package com.alyaqdhan.riyal.ui.compose
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.alyaqdhan.riyal.R
 import com.alyaqdhan.riyal.data.Txn
@@ -53,16 +54,22 @@ enum class TxnSort(@param:StringRes val label: Int, val byDate: Boolean, @param:
     }
 }
 
+/**
+ * The order, as a button in the bar beside the filter: the icon of the order chosen,
+ * in the primary colour when it is not the usual newest first. Its menu names each order
+ * beside its icon, so the bar holds an icon and the words are there when wanted.
+ */
 @Composable
-fun SortChip(current: TxnSort, onSelect: (TxnSort) -> Unit) {
+fun SortButton(current: TxnSort, onSelect: (TxnSort) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        FilterChip(
-            selected = current != TxnSort.NEWEST,
+        IconButton(
             onClick = { open = true },
-            label = { Text(stringResource(current.label)) },
-            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null) },
-        )
+            colors = if (current == TxnSort.NEWEST) IconButtonDefaults.iconButtonColors()
+            else IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+        ) {
+            Icon(painterResource(current.icon), contentDescription = stringResource(current.label))
+        }
         ChoiceMenu(expanded = open, onDismiss = { open = false }) {
             TxnSort.entries.forEachIndexed { index, option ->
                 MenuChoice(

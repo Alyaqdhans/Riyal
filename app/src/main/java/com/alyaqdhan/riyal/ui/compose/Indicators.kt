@@ -81,6 +81,28 @@ fun FlatBar(
     )
 }
 
+/**
+ * A determinate bar with its wave drawn but standing still: a goal's. Saving towards
+ * something is a way still to go, and the wave says so; it does not move, as nothing is
+ * happening while it is looked at. Material flattens it at either end, so a goal not yet
+ * begun or reached reads as a line.
+ */
+@Composable
+fun StillWaveBar(
+    progress: () -> Float,
+    modifier: Modifier = Modifier,
+    color: Color = WavyProgressIndicatorDefaults.indicatorColor,
+    trackColor: Color = WavyProgressIndicatorDefaults.trackColor,
+) {
+    LinearWavyProgressIndicator(
+        progress = progress,
+        modifier = modifier,
+        color = color,
+        trackColor = trackColor,
+        waveSpeed = 0.dp,
+    )
+}
+
 /** An indeterminate bar, for a wait whose length is not known yet. */
 @Composable
 fun FlatBar(modifier: Modifier = Modifier) {

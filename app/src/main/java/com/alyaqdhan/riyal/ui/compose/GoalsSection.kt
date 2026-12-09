@@ -175,7 +175,7 @@ private fun GoalRow(goal: Goal, estimate: Goals.Estimate, onClick: () -> Unit) {
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         supportingContent = {
             Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FlatBar(progress = { estimate.fraction }, color = tone, modifier = Modifier.fillMaxWidth())
+                StillWaveBar(progress = { estimate.fraction }, color = tone, modifier = Modifier.fillMaxWidth())
                 MoneyAwareText(
                     stringResource(
                         R.string.goal_progress,

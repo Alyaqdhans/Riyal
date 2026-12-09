@@ -164,6 +164,8 @@ fun TxnRow(
     showAccount: Boolean = true,
     /** The bank took this payment back: it counts towards nothing. */
     reversed: Boolean = false,
+    /** The money that came back for such a payment: it counts towards nothing either. */
+    moneyBack: Boolean = false,
 ) {
     val category = Categories.byId(txn.categoryId)
     val transfer = txn.type == TxnType.TRANSFER
@@ -221,7 +223,7 @@ fun TxnRow(
                     // Money direction is semantic: out = danger red, in = success green,
                     // moved between your own accounts = neither.
                     color = when {
-                        transfer || reversed -> MaterialTheme.colorScheme.onSurfaceVariant
+                        transfer || reversed || moneyBack -> MaterialTheme.colorScheme.onSurfaceVariant
                         expense -> MaterialTheme.colorScheme.error
                         else -> successColor()
                     },
@@ -237,9 +239,15 @@ fun TxnRow(
                     )
                 }
                 // "not counted" is why a transfer's amount is neither red nor green.
-                if (transfer || reversed) {
+                if (transfer || reversed || moneyBack) {
                     Text(
-                        stringResource(if (reversed) R.string.row_reversed else R.string.row_not_counted),
+                        stringResource(
+                            when {
+                                reversed -> R.string.row_reversed
+                                moneyBack -> R.string.row_money_back
+                                else -> R.string.row_not_counted
+                            }
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

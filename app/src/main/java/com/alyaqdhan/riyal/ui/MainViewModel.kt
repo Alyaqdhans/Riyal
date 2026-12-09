@@ -1,5 +1,13 @@
 package com.alyaqdhan.riyal.ui
 
+import android.os.Process
+import java.util.concurrent.Executors
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlin.coroutines.cancellation.CancellationException
+import com.alyaqdhan.riyal.data.RepairChanges
+import com.alyaqdhan.riyal.data.Repair
+import com.alyaqdhan.riyal.data.Store
 import com.alyaqdhan.riyal.data.Goal
 import kotlinx.coroutines.flow.update
 import com.alyaqdhan.riyal.data.BinAccount
@@ -174,6 +182,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _scanState = MutableStateFlow<ScanState>(ScanState.Idle)
     val scanState: StateFlow<ScanState> = _scanState
 
+    /**
+     * Whether a scan is reading, and nothing about how far: what every tab's pull to
+     * refresh needs. Reading [scanState] there recomposed all five tabs at every step of
+     * a scan, which on launch was most of why the app stuttered while it read.
+     */
+    val scanning: StateFlow<Boolean> = _scanState.map { it is ScanState.Running }.distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /**
+     * Where scans run: one thread of their own at background priority, so reading the
+     * inbox gives way to drawing the screen instead of competing with it for the phone.
+     */
+    private val scanDispatcher = Executors.newSingleThreadExecutor { r ->
+        Thread({
+            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+            r.run()
+        }, "riyal-scan")
+    }.asCoroutineDispatcher()
+
     val scanSheetVisible = MutableStateFlow(false)
 
     /**
@@ -235,6 +262,125 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ─────────────────────────── repair ───────────────────────────
+
+    /** Where Settings' Repair is: reading into its copy, or showing what it would change. */
+    sealed interface RepairState {
+        data object Idle : RepairState
+
+        data class Checking(
+            val processed: Int,
+            val total: Int,
+            @param:StringRes val noun: Int = R.string.scan_noun_messages,
+        ) : RepairState
+
+        data class Ready(val changes: RepairChanges) : RepairState
+
+        data object Applying : RepairState
+    }
+
+    private val _repair = MutableStateFlow<RepairState>(RepairState.Idle)
+    val repair: StateFlow<RepairState> = _repair
+
+    /** A copy read and compared, waiting for the user's yes. */
+    private class RepairCopy(val json: String, val readUpTo: Long, val writes: Long)
+
+    private var repairCopy: RepairCopy? = null
+    private var repairJob: Job? = null
+
+    /**
+     * Reads every message again into a copy of the store, from a clean start with only
+     * what the user decided in it, and compares the two. Nothing here changes until
+     * [applyRepair]: an update that changed how messages are read left the records read
+     * the old way, and this is how they are read again, accounts and all.
+     */
+    fun checkRepair() {
+        if (_repair.value != RepairState.Idle || _scanState.value is ScanState.Running) return
+        refreshPermission()
+        if (!_hasSmsPermission.value) return
+        readForRepair()
+    }
+
+    private fun readForRepair() {
+        _repair.value = RepairState.Checking(0, 0)
+        repairJob = viewModelScope.launch(Dispatchers.IO) {
+            val app = getApplication<Application>()
+            var copy: Store? = null
+            try {
+                store.awaitLoaded()
+                Verbose.info(R.string.log_repair_started)
+                val writes = store.writes
+                val accounts = store.accounts.value
+                File(app.filesDir, Repair.FILE_NAME).writeText(store.repairSeed())
+                val into = Store(app, prefs.autoConfirmTransfers, Repair.FILE_NAME)
+                copy = into
+                val engine = ScanEngine(app, prefs, into)
+                engine.run(full = true, commit = false) { p ->
+                    _repair.value = RepairState.Checking(p.processed, p.total, p.noun)
+                }
+                into.adoptAccounts(accounts, store.binAccounts.value.mapTo(HashSet()) { it.account.id })
+                val changes = Repair.compare(
+                    store.txns.value, into.txns.value,
+                    accounts, into.accounts.value,
+                    store.reversed.value.keys, into.reversed.value.keys,
+                )
+                repairCopy = RepairCopy(into.exportJson(), engine.readUpTo, writes)
+                Verbose.info(
+                    R.string.log_repair_ready,
+                    changes.added, changes.removed, changes.changed,
+                    changes.accountsRemoved.size, changes.accountsAdded.size,
+                )
+                _repair.value = RepairState.Ready(changes)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Verbose.fail(R.string.log_repair_failed, e.message ?: e.javaClass.simpleName)
+                repairCopy = null
+                _repair.value = RepairState.Idle
+            } finally {
+                copy?.deleteFile()
+                Verbose.flush()
+            }
+        }
+    }
+
+    /** The copy takes the store's place, unless the store was written since it was read. */
+    fun applyRepair() {
+        val ready = repairCopy ?: return
+        _repair.value = RepairState.Applying
+        viewModelScope.launch(Dispatchers.IO) {
+            repairCopy = null
+            if (store.writes != ready.writes) {
+                // An edit or a scan landed while the copy was read: it is out of date, so
+                // it is read again rather than put over what changed.
+                Verbose.info(R.string.log_repair_stale)
+                Verbose.flush()
+                readForRepair()
+                return@launch
+            }
+            store.replaceWith(ready.json)
+            prefs.scanHighWaterMillis = maxOf(prefs.scanHighWaterMillis, ready.readUpTo)
+            prefs.scanFingerprint = ScanEngine(getApplication(), prefs, store).fingerprint()
+            Verbose.ok(R.string.log_repair_applied)
+            Verbose.flush()
+            refreshSenderLists()
+            _repair.value = RepairState.Idle
+            com.alyaqdhan.riyal.ui.compose.Rolls.replay()
+        }
+    }
+
+    /** Stops a repair, or turns down what it found. Nothing has changed either way. */
+    fun cancelRepair() {
+        repairJob?.cancel()
+        repairJob = null
+        repairCopy = null
+        if (_repair.value != RepairState.Idle) {
+            Verbose.info(R.string.log_repair_cancelled)
+            Verbose.flush()
+        }
+        _repair.value = RepairState.Idle
+    }
+
     /**
      * @param full read the whole range again instead of only what is new. Reserved for
      *   the user asking for it in Settings: it is the pass that reconciles records with
@@ -242,6 +388,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      *   slow one. Launch and pull-to-refresh are always incremental.
      */
     fun startScan(showSheet: Boolean = true, full: Boolean = false) {
+        // A repair is reading into its copy, and its comparison is with the store as it
+        // stood: a scan now would change what it compares with.
+        if (_repair.value != RepairState.Idle) return
         if (_scanState.value is ScanState.Running) {
             if (showSheet) scanSheetVisible.value = true
             return
@@ -261,10 +410,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // renders the sheet sit there until some later screen did, which is a sheet
         // about a scan the user finished with minutes ago.
         scanSheetVisible.value = showSheet
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(scanDispatcher) {
             try {
+                // Often enough to move a bar, and no more: each step redraws what shows it.
+                var shownAt = 0L
                 val summary = ScanEngine(getApplication(), prefs, store).run(full = full) { p ->
-                    _scanState.value = ScanState.Running(p.processed, p.total, p.phase, p.noun)
+                    val now = SystemClock.uptimeMillis()
+                    val was = _scanState.value as? ScanState.Running
+                    if (was == null || was.phase != p.phase || p.processed >= p.total || now - shownAt >= PROGRESS_EVERY_MS) {
+                        shownAt = now
+                        _scanState.value = ScanState.Running(p.processed, p.total, p.phase, p.noun)
+                    }
                 }
                 prefs.lastScanAt = summary.at
                 refreshSenderLists()
@@ -877,44 +1033,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * The period Analysis is reading. It lives here rather than in the screen because
-     * opening a category destroys that screen's composition, and coming back rebuilt it
-     * on the current month - so the answer you had gone to look up was gone by the time
-     * you returned to it.
+     * The period the app is showing, as the filter is the app's one choice of accounts
+     * and categories: dates chosen on Home are the dates Analysis and its Places read,
+     * and theirs Home's. It lives here rather than in a screen because opening a category
+     * destroys that screen's composition, and a rotation or a walk to another tab and
+     * back should not quietly return it to this month.
      */
-    private val _analysisSlice = MutableStateFlow(TimeSlice.thisMonth())
-    val analysisSlice: StateFlow<TimeSlice> = _analysisSlice
+    private val _slice = MutableStateFlow(TimeSlice.thisMonth())
+    val slice: StateFlow<TimeSlice> = _slice
 
-    fun setAnalysisSlice(slice: TimeSlice) {
-        _analysisSlice.value = slice
+    fun setSlice(slice: TimeSlice) {
+        _slice.value = slice
     }
 
     /**
-     * The period Home is showing. Held here for the same reason the Analysis one is: a
-     * rotation, or walking to another tab and back, should not silently return the
-     * dashboard to this month while the user was reading an earlier one.
-     *
-     * Separate from [analysisSlice] on purpose. They are two different questions being
-     * asked at once, and having one move because the other did was never wanted.
-     */
-    private val _homeSlice = MutableStateFlow(TimeSlice.thisMonth())
-    val homeSlice: StateFlow<TimeSlice> = _homeSlice
-
-    fun setHomeSlice(slice: TimeSlice) {
-        _homeSlice.value = slice
-    }
-
-    /**
-     * Set while Analysis has yet to show what Home's Top spending card asked for: the
-     * same categories, so every account, spending, and the overview from its top. Home's
-     * period is copied over once, by [showHomeSpendingInAnalysis]; the two still move
-     * apart after it.
+     * Set while Analysis has yet to show what Home's Top spending card asked for:
+     * spending, and the overview from its top. The dates and the filter are already
+     * the ones Home showed.
      */
     private val _analysisFromHome = MutableStateFlow(false)
     val analysisFromHome: StateFlow<Boolean> = _analysisFromHome
 
     fun showHomeSpendingInAnalysis() {
-        _analysisSlice.value = _homeSlice.value
         _analysisFromHome.value = true
     }
 
@@ -1910,5 +2050,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
         /** How long Lists waits for more changes before reading the inbox again. */
         const val READ_AGAIN_AFTER_MS = 1_500L
+
+        /** The least time between two steps of a scan's progress being shown. */
+        const val PROGRESS_EVERY_MS = 150L
     }
 }

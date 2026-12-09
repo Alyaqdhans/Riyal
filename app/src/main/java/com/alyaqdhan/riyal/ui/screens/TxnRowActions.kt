@@ -1,9 +1,9 @@
 package com.alyaqdhan.riyal.ui.screens
 
+import com.alyaqdhan.riyal.ui.compose.Notices
 import android.app.Application
 import androidx.annotation.StringRes
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -13,24 +13,17 @@ import com.alyaqdhan.riyal.data.Account
 import com.alyaqdhan.riyal.data.Txn
 import com.alyaqdhan.riyal.ui.MainViewModel
 import com.alyaqdhan.riyal.ui.compose.TxnEditSheet
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 // What a record's swipe and its sheet do, shared by every list that draws one, so
 // archiving from the transactions list and archiving from a category say and do the
 // same thing.
 
-internal fun archiveWithUndo(
-    vm: MainViewModel,
-    snackbar: SnackbarHostState,
-    scope: CoroutineScope,
-    txn: Txn,
-    archive: Boolean,
-) {
+internal fun archiveWithUndo(vm: MainViewModel, txn: Txn, archive: Boolean) {
     val context = vm.getApplication<Application>()
     vm.archiveTxn(txn, archive)
-    scope.launch {
-        val result = snackbar.showSnackbar(
+    Notices.scope.launch {
+        val result = Notices.state.showSnackbar(
             message = context.getString(
                 if (archive) R.string.row_archived else R.string.row_unarchived
             ),
@@ -43,19 +36,14 @@ internal fun archiveWithUndo(
     }
 }
 
-internal fun removeForGood(
-    vm: MainViewModel,
-    snackbar: SnackbarHostState,
-    scope: CoroutineScope,
-    txn: Txn,
-) {
+internal fun removeForGood(vm: MainViewModel, txn: Txn) {
     val context = vm.getApplication<Application>()
     vm.ignoreTxn(txn)
-    scope.launch {
+    Notices.scope.launch {
         // No Undo here, and deliberately no offer of one: the record is gone and the
         // message it came from stays out of future scans. Saying so is the honest thing
         // a button that cannot deliver would not be.
-        snackbar.showSnackbar(
+        Notices.state.showSnackbar(
             context.getString(
                 if (txn.manual) R.string.row_deleted else R.string.row_removed
             ),

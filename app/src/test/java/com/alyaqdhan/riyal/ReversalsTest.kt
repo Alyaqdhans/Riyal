@@ -69,4 +69,53 @@ class ReversalsTest {
         assertEquals(100L, parser.reversalOf(body)?.amountMinor)
         assertNull(parser.reversalOf("Card of a/c 1111XXXXXXXX2222 used for OMR 0.100 at EXAMPLE PAY. Avl Bal OMR 5.250."))
     }
+
+    // ── money written as coming back ──
+
+    private fun sent(id: String, amount: Long, at: Long, to: String, account: String? = "acc_a") = Txn(
+        id = id, atMillis = base + at, amountMinor = amount, currency = "OMR", type = TxnType.EXPENSE,
+        fromAccountId = account, merchant = to, sender = "ExampleBank",
+        body = "تم سحب ر.ع 1.000 من حساب رقم 001 ###### 00999 الى $to.",
+        categoryId = "other", categorySource = "auto", confidence = 100,
+    )
+
+    private fun back(id: String, amount: Long, at: Long, from: String, account: String? = "acc_a") = Txn(
+        id = id, atMillis = base + at, amountMinor = amount, currency = "OMR", type = TxnType.INCOME,
+        toAccountId = account, merchant = from, sender = "ExampleBank",
+        body = "تم إسترجاع ر.ع 1.000 في حساب رقم 00999 ###### 00999 من $from.",
+        categoryId = "income", categorySource = "auto", confidence = 100,
+    )
+
+    @Test
+    fun `money written as coming back undoes the payment to the same name`() {
+        val records = listOf(
+            sent("p1", 1_000, 0, "EXAMPLE PERSON"),
+            sent("other", 1_000, 2 * minute, "ANOTHER PERSON"),
+            back("r1", 1_000, 2 * minute + 2_000, "EXAMPLE PERSON"),
+        )
+        val pairs = Reversals.returned(records, emptySet())
+        // The nearer payment went to someone else: the one to the same name is undone.
+        assertEquals(setOf("p1"), pairs.keys)
+        assertEquals("r1", pairs["p1"]?.recordId)
+    }
+
+    @Test
+    fun `money back matching no payment stays money in`() {
+        val records = listOf(
+            sent("p1", 1_000, 0, "EXAMPLE PERSON", account = "acc_a"),
+            back("r1", 1_000, minute, "EXAMPLE PERSON", account = "acc_b"),
+            back("r2", 2_500, minute, "EXAMPLE PERSON"),
+        )
+        // Into another account, or another amount: nothing is undone.
+        assertTrue(Reversals.returned(records, emptySet()).isEmpty())
+        // A payment a reversal message already took back is not taken twice.
+        assertTrue(Reversals.returned(listOf(sent("p1", 1_000, 0, "X"), back("r1", 1_000, minute, "X")), setOf("p1")).isEmpty())
+    }
+
+    @Test
+    fun `ordinary money in is never taken for money back`() {
+        val pay = sent("p1", 1_000, 0, "EXAMPLE PERSON")
+        val income = back("r1", 1_000, minute, "EXAMPLE PERSON").copy(body = "تم إيداع ر.ع 1.000 في حساب رقم 00999 ###### 00999 من EXAMPLE PERSON.")
+        assertTrue(Reversals.returned(listOf(pay, income), emptySet()).isEmpty())
+    }
 }

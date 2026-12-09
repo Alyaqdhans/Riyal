@@ -25,8 +25,8 @@ fun ScanRefresh(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val scan by vm.scanState.collectAsState()
-    val refreshing = scan is MainViewModel.ScanState.Running
+    // Only whether it reads: the steps of a scan are for the screens that show them.
+    val refreshing by vm.scanning.collectAsState()
     val state = rememberPullToRefreshState()
     PullToRefreshBox(
         isRefreshing = refreshing,

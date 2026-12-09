@@ -34,10 +34,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,7 +54,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.alyaqdhan.riyal.R
-import com.alyaqdhan.riyal.ui.compose.NoticeHost
 import com.alyaqdhan.riyal.ui.compose.SearchTitle
 import com.alyaqdhan.riyal.data.Stats
 import androidx.compose.foundation.text.input.clearText
@@ -76,7 +75,7 @@ import com.alyaqdhan.riyal.ui.compose.rememberSwipeTour
 import com.alyaqdhan.riyal.ui.compose.TxnEditSheet
 import com.alyaqdhan.riyal.ui.compose.toolbarSpace
 import com.alyaqdhan.riyal.ui.compose.TxnRow
-import com.alyaqdhan.riyal.ui.compose.SortChip
+import com.alyaqdhan.riyal.ui.compose.SortButton
 import com.alyaqdhan.riyal.ui.compose.TxnSort
 import com.alyaqdhan.riyal.ui.compose.bidi
 import com.alyaqdhan.riyal.ui.compose.dayLabel
@@ -104,12 +103,13 @@ fun TransactionsScreen(vm: MainViewModel) {
     val archivedIds by vm.archivedIds.collectAsState()
     val placeGroups by vm.placeGroups.collectAsState()
     val reversed by vm.reversed.collectAsState()
+    // The records that brought a payment back; the payment itself is a key of [reversed].
+    val moneyBack = remember(reversed) { reversed.values.mapNotNullTo(HashSet()) { it.recordId } }
     // The records' search lives in the bar: an icon until it is wanted. Like the filters,
     // it holds on both pages.
     val search = rememberTextFieldState()
     var searching by rememberSaveable { mutableStateOf(false) }
     val query = search.text.toString().trim()
-    val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     // Swiping is the only way to archive or remove a record and nothing on screen says
     // so, which left the gesture to be found by accident. The first time the list is seen,
@@ -149,8 +149,10 @@ fun TransactionsScreen(vm: MainViewModel) {
     fun RecordPage(records: List<Txn>, archived: Boolean) {
         // Sorted by date the list reads as days; sorted by size it reads as one ranking,
         // and day headers would just chop the ranking into meaningless pieces.
+        // Sorted first, then grouped: grouping keeps the order the records come in, so the
+        // days and the records in each run oldest first when Oldest is chosen.
         val grouped = remember(records, order) {
-            if (order.byDate) records.groupBy { localDateOf(it.atMillis) } else emptyMap()
+            if (order.byDate) order.applyTo(records).groupBy { localDateOf(it.atMillis) } else emptyMap()
         }
         val ranked = remember(records, order) {
             if (order.byDate) emptyList() else order.applyTo(records)
@@ -189,6 +191,15 @@ fun TransactionsScreen(vm: MainViewModel) {
         // Rows are list items with their own inset, so the list adds none at the
         // sides; the end leaves room for the bar and the Add button over it.
         val list = rememberLazyListState()
+        // A new order starts at its top. Left alone, the list keeps whichever row was first
+        // on screen, wherever the new order puts it - the middle of the list, as often as not.
+        val laidOut = remember { arrayOf(order) }
+        SideEffect {
+            if (laidOut[0] != order) {
+                laidOut[0] = order
+                list.requestScrollToItem(0)
+            }
+        }
         ScrollThumb(list, bottom = toolbarSpace) {
         LazyColumn(
             state = list,
@@ -202,8 +213,8 @@ fun TransactionsScreen(vm: MainViewModel) {
                     items(dayTxns, key = { it.id }, contentType = { "record" }) { txn ->
                         SwipeableTxnRow(
                             archived = archived,
-                            onArchive = { archiveWithUndo(vm, snackbar, scope, txn, !archived) },
-                            onRemove = { removeForGood(vm, snackbar, scope, txn) },
+                            onArchive = { archiveWithUndo(vm, txn, !archived) },
+                            onRemove = { removeForGood(vm, txn) },
                             removeLabel = removeLabelOf(txn),
                             tour = tour.takeIf { txn.id == touring },
                         ) {
@@ -214,6 +225,7 @@ fun TransactionsScreen(vm: MainViewModel) {
                                 showDate = false,
                                 showAccount = showAccount,
                                 reversed = txn.id in reversed,
+                                moneyBack = txn.id in moneyBack,
                             )
                         }
                     }
@@ -222,8 +234,8 @@ fun TransactionsScreen(vm: MainViewModel) {
                 items(ranked, key = { it.id }, contentType = { "record" }) { txn ->
                     SwipeableTxnRow(
                         archived = archived,
-                        onArchive = { archiveWithUndo(vm, snackbar, scope, txn, !archived) },
-                        onRemove = { removeForGood(vm, snackbar, scope, txn) },
+                        onArchive = { archiveWithUndo(vm, txn, !archived) },
+                        onRemove = { removeForGood(vm, txn) },
                         removeLabel = removeLabelOf(txn),
                         tour = tour.takeIf { txn.id == touring },
                     ) {
@@ -233,6 +245,7 @@ fun TransactionsScreen(vm: MainViewModel) {
                             accounts = accounts,
                             showAccount = showAccount,
                             reversed = txn.id in reversed,
+                            moneyBack = txn.id in moneyBack,
                         )
                     }
                 }
@@ -242,11 +255,6 @@ fun TransactionsScreen(vm: MainViewModel) {
     }
 
     Scaffold(
-        // Clear of the floating toolbar, which is drawn over this screen by the activity
-        // and otherwise sits on top of the message and its Undo.
-        snackbarHost = {
-            NoticeHost(snackbar, modifier = Modifier.padding(bottom = toolbarSpace))
-        },
         topBar = {
             TopAppBar(
                 title = {
@@ -267,7 +275,7 @@ fun TransactionsScreen(vm: MainViewModel) {
                     // Sort and Filters live here, not in the chip row: six controls in
                     // one row pushed the Transfers chip off the right edge of something
                     // that gives no sign it scrolls.
-                    SortChip(current = order, onSelect = { sort = it.name })
+                    SortButton(current = order, onSelect = { sort = it.name })
                     // Export lives in Settings with backup; this bar is for looking.
                     FilterButton(hiddenFilterCount) { showFilters = true }
                 },
@@ -395,6 +403,7 @@ fun TransactionsScreen(vm: MainViewModel) {
                 picker = null
             },
             reversedAt = reversed[txn.id]?.atMillis,
+            moneyBack = txn.id in moneyBack,
             defaultCurrency = vm.prefs.defaultCurrency,
         )
     }

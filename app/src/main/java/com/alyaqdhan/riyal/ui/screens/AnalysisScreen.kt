@@ -163,7 +163,7 @@ fun AnalysisScreen(
     val placeGroups by vm.placeGroups.collectAsState()
     val currency = remember(counted) { Stats.primaryCurrency(counted, vm.prefs.defaultCurrency) }
 
-    val slice by vm.analysisSlice.collectAsState()
+    val slice by vm.slice.collectAsState()
     // The app's one filter, as Home and Transactions hold it. One account chosen narrows
     // every figure to it, its transfers in and out included; several, or categories, are
     // the records the figures are made of.
@@ -311,7 +311,7 @@ fun AnalysisScreen(
                 PlacesTab(
                     txns = txns,
                     slice = slice,
-                    onSlice = { vm.setAnalysisSlice(it) },
+                    onSlice = { vm.setSlice(it) },
                     currency = currency,
                     accountId = accountId,
                     groups = placeGroups,
@@ -329,7 +329,7 @@ fun AnalysisScreen(
                     .padding(start = 16.dp, end = 16.dp, top = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                PeriodBar(slice = slice, onChange = { vm.setAnalysisSlice(it) }, txns = txns)
+                PeriodBar(slice = slice, onChange = { vm.setSlice(it) }, txns = txns)
 
                 // ── the headline numbers, compact: Home already makes them large, and the
                 // wheel below is what this screen is for.
@@ -405,7 +405,12 @@ fun AnalysisScreen(
                                 )
                                 Column(Modifier.weight(1f)) {
                                     Text(cat.name, style = MaterialTheme.typography.bodyMedium)
-                                    DeltaText(s.amountMinor, previousSlices[s.categoryId] ?: 0L)
+                                    // More coming in is good news, more going out is not.
+                                    DeltaText(
+                                        s.amountMinor,
+                                        previousSlices[s.categoryId] ?: 0L,
+                                        upIsGood = donutType == TxnType.INCOME,
+                                    )
                                 }
                                 MoneyText(
                                     s.amountMinor,

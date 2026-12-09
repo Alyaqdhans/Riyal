@@ -2,6 +2,8 @@
 
 package com.alyaqdhan.riyal
 
+import com.alyaqdhan.riyal.ui.compose.toolbarSpace
+import com.alyaqdhan.riyal.ui.compose.NoticeHost
 import com.alyaqdhan.riyal.ui.nav.SetupActivity
 import android.content.Context
 import android.content.Intent
@@ -164,6 +166,10 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
+        findViewById<ComposeView>(R.id.notices).setContent {
+            RiyalTheme { NoticeHost(Modifier.navigationBarsPadding().padding(bottom = toolbarSpace)) }
+        }
+
         findViewById<ComposeView>(R.id.bottom_bar).setContent {
             RiyalTheme {
                 val selected by currentTab.collectAsState()
@@ -206,20 +212,25 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * What waits for the app to be open and still: the scan on launch, and building the
-     * other tabs one whenever the main thread has nothing else to do, so even the first
-     * switch to each is instant. After a fresh start, not until Home's figures have
-     * rolled in.
+     * What waits for the app to be open and still: building the other tabs, one whenever
+     * the main thread has nothing else to do, so even the first switch to each is instant;
+     * then, with every tab built and the app at rest, the scan on launch, started as a
+     * pull would start it - its indicator over the page, no sheet. After a fresh start,
+     * none of it until Home's figures have rolled in. The scan once ran beside the tabs
+     * being built, and the two together made the first seconds stutter.
      */
     private fun settle(fresh: Boolean) {
         window.decorView.postDelayed({
             if (isDestroyed) return@postDelayed
-            vm.autoScanOnLaunch(fresh)
             Looper.myQueue().addIdleHandler {
                 if (isDestroyed) return@addIdleHandler false
                 if (supportFragmentManager.isStateSaved) return@addIdleHandler true
                 val next = Tab.entries.firstOrNull { supportFragmentManager.findFragmentByTag(it.name) == null }
-                    ?: return@addIdleHandler false
+                if (next == null) {
+                    // The last tab's first frames drawn before reading starts.
+                    window.decorView.postDelayed({ if (!isDestroyed) vm.autoScanOnLaunch(fresh) }, SCAN_AFTER_MS)
+                    return@addIdleHandler false
+                }
                 addTab(next)
                 true
             }
@@ -305,6 +316,9 @@ class MainActivity : AppCompatActivity() {
     private companion object {
         const val KEY_TAB = "tab"
         const val SLIDE_MS = 250L
+
+        /** After the last tab is built, how long before the scan on launch starts. */
+        const val SCAN_AFTER_MS = 400L
 
         /** Material's standard easing: quick to start, settling gently, no overshoot. */
         val EASING = PathInterpolator(0.2f, 0f, 0f, 1f)
