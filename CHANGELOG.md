@@ -12,6 +12,9 @@ is attached there.
 - **Oldest first is oldest first.** Transactions sorted by Oldest showed the same list as
   Newest. And changing the order often left the list in its middle; it starts from the
   top now.
+- **One period for the whole app.** Home and Analysis kept dates of their own; now, like
+  the filter, the period chosen on one is the period on every one, Analysis's Places
+  included.
 - Version 1.8.7 (versionCode 15).
 
 ## 1.8.6 — 2026-12-08

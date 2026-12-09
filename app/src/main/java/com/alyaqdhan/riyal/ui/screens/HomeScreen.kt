@@ -121,7 +121,7 @@ fun HomeScreen(
     val setupDone by vm.setupDone.collectAsState()
     val pendingTransfers by vm.pendingTransfers.collectAsState()
     val askEachTime by vm.askEachTime.collectAsState()
-    val slice by vm.homeSlice.collectAsState()
+    val slice by vm.slice.collectAsState()
     val moneySenders by vm.moneySenders.collectAsState()
     var askingAbout by remember { mutableStateOf<SenderEvidence?>(null) }
 
@@ -225,7 +225,7 @@ fun HomeScreen(
                 item(key = "period") {
                     PeriodBar(
                         slice = slice,
-                        onChange = { vm.setHomeSlice(it) },
+                        onChange = { vm.setSlice(it) },
                         txns = txns,
                         modifier = Modifier.padding(horizontal = 8.dp),
                     )

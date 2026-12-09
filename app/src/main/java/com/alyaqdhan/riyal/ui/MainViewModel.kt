@@ -877,44 +877,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * The period Analysis is reading. It lives here rather than in the screen because
-     * opening a category destroys that screen's composition, and coming back rebuilt it
-     * on the current month - so the answer you had gone to look up was gone by the time
-     * you returned to it.
+     * The period the app is showing, as the filter is the app's one choice of accounts
+     * and categories: dates chosen on Home are the dates Analysis and its Places read,
+     * and theirs Home's. It lives here rather than in a screen because opening a category
+     * destroys that screen's composition, and a rotation or a walk to another tab and
+     * back should not quietly return it to this month.
      */
-    private val _analysisSlice = MutableStateFlow(TimeSlice.thisMonth())
-    val analysisSlice: StateFlow<TimeSlice> = _analysisSlice
+    private val _slice = MutableStateFlow(TimeSlice.thisMonth())
+    val slice: StateFlow<TimeSlice> = _slice
 
-    fun setAnalysisSlice(slice: TimeSlice) {
-        _analysisSlice.value = slice
+    fun setSlice(slice: TimeSlice) {
+        _slice.value = slice
     }
 
     /**
-     * The period Home is showing. Held here for the same reason the Analysis one is: a
-     * rotation, or walking to another tab and back, should not silently return the
-     * dashboard to this month while the user was reading an earlier one.
-     *
-     * Separate from [analysisSlice] on purpose. They are two different questions being
-     * asked at once, and having one move because the other did was never wanted.
-     */
-    private val _homeSlice = MutableStateFlow(TimeSlice.thisMonth())
-    val homeSlice: StateFlow<TimeSlice> = _homeSlice
-
-    fun setHomeSlice(slice: TimeSlice) {
-        _homeSlice.value = slice
-    }
-
-    /**
-     * Set while Analysis has yet to show what Home's Top spending card asked for: the
-     * same categories, so every account, spending, and the overview from its top. Home's
-     * period is copied over once, by [showHomeSpendingInAnalysis]; the two still move
-     * apart after it.
+     * Set while Analysis has yet to show what Home's Top spending card asked for:
+     * spending, and the overview from its top. The dates and the filter are already
+     * the ones Home showed.
      */
     private val _analysisFromHome = MutableStateFlow(false)
     val analysisFromHome: StateFlow<Boolean> = _analysisFromHome
 
     fun showHomeSpendingInAnalysis() {
-        _analysisSlice.value = _homeSlice.value
         _analysisFromHome.value = true
     }
 

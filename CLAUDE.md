@@ -99,7 +99,8 @@ Arabic, RTL), light and dark. Package `com.alyaqdhan.riyal`. GitHub: Alyaqdhans/
   Transactions and Analysis opens the same `FilterSheet`, and each screen shows what it
   holds as chips to take off (`ActiveFilters`). One account chosen narrows the figures to
   it (`oneAccount`), transfers included. Home's budget and goals cards are plans for
-  everything and ignore it; Transactions' kind chips are that list's own.
+  everything and ignore it; Transactions' kind chips are that list's own. The dates are
+  one choice too (`vm.slice`): Home, Analysis and its Places show the same period.
 - **Choices of dates are tiles** (`ui/compose/Presets.kt`: `PresetSheet`/`PresetGrid`),
   never a plain list of words. Each tile says what it covers, and all tiles are one size.
 - **Exact versions.** `androidx.compose.material3:material3:1.5.0` with
