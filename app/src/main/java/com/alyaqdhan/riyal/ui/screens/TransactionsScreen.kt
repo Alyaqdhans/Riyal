@@ -105,6 +105,8 @@ fun TransactionsScreen(vm: MainViewModel) {
     val archivedIds by vm.archivedIds.collectAsState()
     val placeGroups by vm.placeGroups.collectAsState()
     val reversed by vm.reversed.collectAsState()
+    // The records that brought a payment back; the payment itself is a key of [reversed].
+    val moneyBack = remember(reversed) { reversed.values.mapNotNullTo(HashSet()) { it.recordId } }
     // The records' search lives in the bar: an icon until it is wanted. Like the filters,
     // it holds on both pages.
     val search = rememberTextFieldState()
@@ -226,6 +228,7 @@ fun TransactionsScreen(vm: MainViewModel) {
                                 showDate = false,
                                 showAccount = showAccount,
                                 reversed = txn.id in reversed,
+                                moneyBack = txn.id in moneyBack,
                             )
                         }
                     }
@@ -245,6 +248,7 @@ fun TransactionsScreen(vm: MainViewModel) {
                             accounts = accounts,
                             showAccount = showAccount,
                             reversed = txn.id in reversed,
+                            moneyBack = txn.id in moneyBack,
                         )
                     }
                 }
@@ -407,6 +411,7 @@ fun TransactionsScreen(vm: MainViewModel) {
                 picker = null
             },
             reversedAt = reversed[txn.id]?.atMillis,
+            moneyBack = txn.id in moneyBack,
             defaultCurrency = vm.prefs.defaultCurrency,
         )
     }

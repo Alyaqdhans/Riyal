@@ -191,7 +191,11 @@ class Store(
      */
     val countedTxns: StateFlow<List<Txn>> =
         combine(_txns, _archivedIds, _reversed) { txns, archived, reversed ->
-            Stats.counted(txns, if (reversed.isEmpty()) archived else archived + reversed.keys)
+            Stats.counted(
+                txns,
+                if (reversed.isEmpty()) archived
+                else archived + reversed.keys + reversed.values.mapNotNull { it.recordId },
+            )
         }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     /** Live balance per account id, the one place every screen reads a balance from. */
@@ -432,7 +436,9 @@ class Store(
                 .map { t -> manualTransfers[t.id]?.let { asMarkedTransfer(t, it) } ?: t } + merged
             ).sortedByDescending { it.atMillis }
         // After the merges: a payment that became half of a transfer is not one to take back.
-        _reversed.value = Reversals.pair(_txns.value, _reversals.value)
+        // Taken back by a message of its own first, then by money written as coming back.
+        val byMessage = Reversals.pair(_txns.value, _reversals.value)
+        _reversed.value = byMessage + Reversals.returned(_txns.value, byMessage.keys)
     }
 
     // ─────────────────────────── learning ───────────────────────────

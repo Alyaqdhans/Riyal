@@ -28,6 +28,12 @@ is attached there.
   waits on you - Review, records needing a category, a sender to answer - is a bell in the
   bar with a red count, opening a tray with the same rows, instead of a card among the
   figures. And the latest records are left to the Transactions tab.
+- **Money sent back no longer counts twice.** When a transfer did not go through, the bank
+  sends the money back in a message of its own ("تم إسترجاع ر.ع 1.000 ... من <name>"),
+  which was read as money in beside the payment still counted as spent. The two are paired
+  now - same bank, amount and account, the same name first - and neither counts: the
+  payment is marked Reversed and the return Money back. A return that matches no payment
+  stays money in.
 - Version 1.8.7 (versionCode 15).
 
 ## 1.8.6 — 2026-12-08

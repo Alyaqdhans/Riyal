@@ -291,6 +291,10 @@ keeps across it - accounts, learned fields - Settings' Repair rebuilds from scra
   (`Store.reversals`) and `Reversals.pair` matches it to the nearest payment from the same
   sender for the same amount within a week either side - banks send the two in either
   order. `countedTxns` leaves the payment out; Transactions shows it marked Reversed.
+  A transfer that did not go through comes back as money in of its own ("تم إسترجاع ...
+  من <name>", `Reversals.RETURN_WORDS`), read as income, and `Reversals.returned` pairs
+  that record with the payment it undoes (same sender, amount and account, the same name
+  first, then the nearest): neither counts, and the return is marked Money back.
 - An archived record counts towards nothing: no total, chart, budget, balance or count.
   Anything that shows a figure reads `vm.countedTxns` (`Store.countedTxns`, through
   `Stats.counted`), never `vm.txns`, which also holds the archived ones and is for the

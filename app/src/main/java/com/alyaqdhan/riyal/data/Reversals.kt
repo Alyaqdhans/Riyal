@@ -14,6 +14,12 @@ data class Reversal(
     val atMillis: Long,
     val amountMinor: Long,
     val currency: String,
+    /**
+     * The record that brought the money back, where the bank wrote the return as money in
+     * of its own ("تم إسترجاع ... من <name>"): beside the payment it undoes, it is no
+     * income, so it counts towards nothing either.
+     */
+    val recordId: String? = null,
 )
 
 /**
@@ -54,5 +60,54 @@ object Reversals {
             taken[payment.id] = r
         }
         return taken
+    }
+
+    /**
+     * Words a bank writes money sent back into the account it left with ("تم إسترجاع ر.ع
+     * 1.000 في حساب ... من <name>", a transfer that did not go through). Such a message is
+     * money in, and read as it; [returned] finds the payment it undoes.
+     */
+    val RETURN_WORDS = listOf("استرجاع", "إسترجاع")
+
+    fun isReturn(body: String): Boolean = RETURN_WORDS.any { it in body }
+
+    private val SPACES = Regex("\\s+")
+
+    /**
+     * Payment id to the money-in record that brought it back: for each record worded as a
+     * return, the money-out record from the same sender for the same amount, into the
+     * account it left, within [WINDOW_MILLIS] either way, that nothing else took back -
+     * one to the same name before any other, then the nearest in time. A return that
+     * matches no payment stays the money in it is, and neither side is ever one made by
+     * hand. [taken] are the payments a reversal message already took back.
+     */
+    fun returned(records: List<Txn>, taken: Set<String>): Map<String, Reversal> {
+        val returns = records.filter { it.type == TxnType.INCOME && !it.manual && isReturn(it.body) }
+        if (returns.isEmpty()) return emptyMap()
+        val payments = records.filter { it.type == TxnType.EXPENSE && !it.manual && it.id !in taken }
+            .groupBy { it.sender.trim().lowercase() }
+        val out = HashMap<String, Reversal>()
+        for (r in returns.sortedBy { it.atMillis }) {
+            val payment = payments[r.sender.trim().lowercase()].orEmpty()
+                .filter { p ->
+                    p.id !in out &&
+                        abs(p.atMillis - r.atMillis) <= WINDOW_MILLIS &&
+                        ((p.amountMinor == r.amountMinor && p.currency == r.currency) ||
+                            (p.originalAmountMinor == r.amountMinor && p.originalCurrency == r.currency)) &&
+                        (p.fromAccountId == null || r.toAccountId == null || p.fromAccountId == r.toAccountId)
+                }
+                .minWithOrNull(
+                    compareBy<Txn>({ if (sameName(it.merchant, r.merchant)) 0 else 1 }, { abs(it.atMillis - r.atMillis) })
+                )
+                ?: continue
+            out[payment.id] = Reversal(r.id, r.sender, r.atMillis, r.amountMinor, r.currency, recordId = r.id)
+        }
+        return out
+    }
+
+    private fun sameName(a: String?, b: String?): Boolean {
+        if (a.isNullOrBlank() || b.isNullOrBlank()) return false
+        fun key(s: String) = s.trim().lowercase().replace(SPACES, " ")
+        return key(a) == key(b)
     }
 }

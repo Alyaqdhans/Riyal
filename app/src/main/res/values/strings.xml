@@ -370,6 +370,8 @@
     <string name="row_account_time">%1$s · %2$s</string>
     <string name="row_reversed">Reversed</string>
     <string name="sheet_reversed_note">The bank took this payment back %1$s, so it counts towards nothing.</string>
+    <string name="row_money_back">Money back</string>
+    <string name="sheet_money_back_note">Sent back for a payment of the same amount, so neither counts towards anything.</string>
     <string name="row_not_counted">not counted</string>
     <string name="day_today">Today</string>
     <string name="day_yesterday">Yesterday</string>
