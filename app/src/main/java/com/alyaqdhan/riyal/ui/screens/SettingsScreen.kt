@@ -2,6 +2,8 @@
 
 package com.alyaqdhan.riyal.ui.screens
 
+import kotlinx.coroutines.flow.StateFlow
+import com.alyaqdhan.riyal.ui.compose.ScanRefresh
 import com.alyaqdhan.riyal.ui.compose.RepairDialog
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -134,10 +136,10 @@ fun SettingsScreen(
     val goalsOn by vm.goalsOn.collectAsState()
     val autoConfirm by vm.autoConfirmOn.collectAsState()
     val updateState by vm.updateState.collectAsState()
-    val scan by vm.scanState.collectAsState()
+    // Whether a scan reads, not how far: the status card follows the steps by itself.
+    val scanning by vm.scanning.collectAsState()
     val repair by vm.repair.collectAsState()
     val newMessages by vm.newMessages.collectAsState()
-    val running = scan as? MainViewModel.ScanState.Running
 
     var rangeMonths by remember { mutableIntStateOf(prefs.scanRangeMonths) }
     var freshStart by remember { mutableLongStateOf(prefs.scanSinceMillis) }
@@ -154,15 +156,18 @@ fun SettingsScreen(
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_settings)) }) },
     ) { padding ->
+        // Pulled down, it reads what is new, as every tab does: the card at the top says
+        // how that went, so no row of its own is needed for it.
+        ScanRefresh(vm, Modifier.padding(padding)) {
         val scroll = rememberScrollState()
-        ScrollThumb(scroll, Modifier.padding(padding), bottom = toolbarSpace) {
+        ScrollThumb(scroll, bottom = toolbarSpace) {
         Column(
             Modifier
                 .verticalScroll(scroll)
                 .padding(bottom = toolbarSpace + 16.dp),
         ) {
             StatusCard(
-                scan = scan,
+                scanState = vm.scanState,
                 lastScanAt = prefs.lastScanAt,
                 records = countedRecords.size,
                 accounts = accounts.size,
@@ -246,26 +251,10 @@ fun SettingsScreen(
                 }
             }
             NavRow(
-                R.drawable.ic_sym_mail_read,
-                stringResource(R.string.set_scan_now),
-                running?.let { p ->
-                    if (p.total > 0) stringResource(R.string.set_scan_progress, p.processed, p.total)
-                    else stringResource(R.string.set_scan_starting)
-                } ?: stringResource(R.string.set_scan_now_detail),
-                enabled = running == null,
-                chevron = false,
-            ) { vm.startScan() }
-            if (running != null) {
-                ScanBar(
-                    progress = if (running.total > 0) ({ running.processed.toFloat() / running.total }) else null,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                )
-            }
-            NavRow(
                 R.drawable.ic_sym_history,
                 stringResource(R.string.set_rescan_all),
                 stringResource(R.string.set_rescan_detail),
-                enabled = running == null,
+                enabled = !scanning,
                 chevron = false,
             ) { vm.startScan(full = true) }
 
@@ -363,7 +352,7 @@ fun SettingsScreen(
                 R.drawable.ic_sym_build,
                 stringResource(R.string.set_repair),
                 stringResource(if (hasPerm) R.string.set_repair_detail else R.string.set_repair_needs_sms),
-                enabled = hasPerm && scan !is MainViewModel.ScanState.Running,
+                enabled = hasPerm && !scanning,
                 chevron = false,
             ) {
                 vm.checkRepair()
@@ -397,6 +386,7 @@ fun SettingsScreen(
                 },
                 supportingContent = { Text(stringResource(R.string.set_danger_body)) },
             ) { Text(stringResource(R.string.set_wipe_title), color = MaterialTheme.colorScheme.error) }
+        }
         }
         }
     }
@@ -823,7 +813,7 @@ private fun <T> ChoiceDialog(
  */
 @Composable
 private fun StatusCard(
-    scan: MainViewModel.ScanState,
+    scanState: StateFlow<MainViewModel.ScanState>,
     lastScanAt: Long,
     records: Int,
     accounts: Int,
@@ -831,6 +821,7 @@ private fun StatusCard(
     /** Messages a scan would read that came in after the last one; up to date at none. */
     newMessages: Int,
 ) {
+    val scan by scanState.collectAsState()
     val scheme = MaterialTheme.colorScheme
     val running = scan as? MainViewModel.ScanState.Running
     val failed = running == null && scan is MainViewModel.ScanState.Failed

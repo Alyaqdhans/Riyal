@@ -161,7 +161,6 @@
     <string name="cur_rates_short">Fixed for the Gulf and the dollar</string>
     <string name="set_teach_short">Check your banks, answer a few questions</string>
     <string name="set_scan_on_open_detail">Look for new messages each time Riyal opens</string>
-    <string name="set_scan_now_detail">Read messages that arrived since the last scan</string>
     <string name="set_rescan_detail">Read the whole inbox again and rebuild your records</string>
     <string name="set_categories_detail">Your categories, and what Riyal has learned</string>
     <string name="set_budget_detail">Plan spending per category, shown on Home</string>
@@ -809,7 +808,6 @@
     <string name="set_fresh_start">Nothing before %1$s is read, whichever range is picked.</string>
     <string name="set_read_older">Read older messages too</string>
 
-    <string name="set_scan_now">Scan now</string>
     <string name="set_scan_progress">%1$d of %2$d</string>
     <string name="set_scan_starting">starting…</string>
     <string name="set_rescan_all">Rescan everything</string>
@@ -881,7 +879,7 @@
     </plurals>
     <string name="set_status_scanning">Reading your messages</string>
     <string name="set_status_failed">The last scan didn\'t finish</string>
-    <string name="set_status_never_body">Scan to build your records from your bank\'s messages</string>
+    <string name="set_status_never_body">Pull down to build your records from your bank\'s messages</string>
     <string name="set_stat_records">Records</string>
     <string name="set_stat_accounts">Accounts</string>
     <string name="set_stat_messages_read">Messages read</string>

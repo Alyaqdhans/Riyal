@@ -161,7 +161,6 @@
     <string name="cur_rates_short">ثابتة للخليج والدولار</string>
     <string name="set_teach_short">راجع بنوكك وأجب عن بضعة أسئلة</string>
     <string name="set_scan_on_open_detail">البحث عن رسائل جديدة كلما فُتح ريال</string>
-    <string name="set_scan_now_detail">قراءة الرسائل التي وصلت منذ آخر فحص</string>
     <string name="set_rescan_detail">قراءة صندوق الوارد كاملًا من جديد وإعادة بناء سجلاتك</string>
     <string name="set_categories_detail">تصنيفاتك، وما تعلّمه ريال</string>
     <string name="set_budget_detail">خطط إنفاقك لكل تصنيف، وتظهر في الرئيسية</string>
@@ -901,7 +900,6 @@
     <string name="set_fresh_start">لا يُقرأ شيء قبل %1$s، مهما كان المدى المختار.</string>
     <string name="set_read_older">اقرأ الرسائل الأقدم أيضاً</string>
 
-    <string name="set_scan_now">افحص الآن</string>
     <string name="set_scan_progress">%1$d من %2$d</string>
     <string name="set_scan_starting">يبدأ…</string>
     <string name="set_rescan_all">إعادة فحص كل شيء</string>
@@ -977,7 +975,7 @@
     </plurals>
     <string name="set_status_scanning">جارٍ قراءة رسائلك</string>
     <string name="set_status_failed">لم تكتمل آخر قراءة</string>
-    <string name="set_status_never_body">ابدأ القراءة لتُبنى سجلاتك من رسائل بنكك</string>
+    <string name="set_status_never_body">اسحب للأسفل لتُبنى سجلاتك من رسائل بنكك</string>
     <string name="set_stat_records">السجلات</string>
     <string name="set_stat_accounts">الحسابات</string>
     <string name="set_stat_messages_read">الرسائل المقروءة</string>

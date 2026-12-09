@@ -1,5 +1,9 @@
 package com.alyaqdhan.riyal.ui
 
+import android.os.Process
+import java.util.concurrent.Executors
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.coroutines.cancellation.CancellationException
 import com.alyaqdhan.riyal.data.RepairChanges
 import com.alyaqdhan.riyal.data.Repair
@@ -177,6 +181,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _scanState = MutableStateFlow<ScanState>(ScanState.Idle)
     val scanState: StateFlow<ScanState> = _scanState
+
+    /**
+     * Whether a scan is reading, and nothing about how far: what every tab's pull to
+     * refresh needs. Reading [scanState] there recomposed all five tabs at every step of
+     * a scan, which on launch was most of why the app stuttered while it read.
+     */
+    val scanning: StateFlow<Boolean> = _scanState.map { it is ScanState.Running }.distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /**
+     * Where scans run: one thread of their own at background priority, so reading the
+     * inbox gives way to drawing the screen instead of competing with it for the phone.
+     */
+    private val scanDispatcher = Executors.newSingleThreadExecutor { r ->
+        Thread({
+            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+            r.run()
+        }, "riyal-scan")
+    }.asCoroutineDispatcher()
 
     val scanSheetVisible = MutableStateFlow(false)
 
@@ -387,10 +410,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // renders the sheet sit there until some later screen did, which is a sheet
         // about a scan the user finished with minutes ago.
         scanSheetVisible.value = showSheet
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(scanDispatcher) {
             try {
+                // Often enough to move a bar, and no more: each step redraws what shows it.
+                var shownAt = 0L
                 val summary = ScanEngine(getApplication(), prefs, store).run(full = full) { p ->
-                    _scanState.value = ScanState.Running(p.processed, p.total, p.phase, p.noun)
+                    val now = SystemClock.uptimeMillis()
+                    val was = _scanState.value as? ScanState.Running
+                    if (was == null || was.phase != p.phase || p.processed >= p.total || now - shownAt >= PROGRESS_EVERY_MS) {
+                        shownAt = now
+                        _scanState.value = ScanState.Running(p.processed, p.total, p.phase, p.noun)
+                    }
                 }
                 prefs.lastScanAt = summary.at
                 refreshSenderLists()
@@ -2020,5 +2050,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
         /** How long Lists waits for more changes before reading the inbox again. */
         const val READ_AGAIN_AFTER_MS = 1_500L
+
+        /** The least time between two steps of a scan's progress being shown. */
+        const val PROGRESS_EVERY_MS = 150L
     }
 }

@@ -36,6 +36,10 @@ is attached there.
   stays money in.
 - The sort button is an icon - the chosen order's - coloured when it is not newest first;
   its menu names each order.
+- **A smooth start.** The scan on launch waits until the app has opened and every tab is
+  built, then starts as a pull would, its indicator at the top; it reads at background
+  priority, and the tabs no longer redraw at every step of it.
+- Settings has pull to refresh, like every tab, in place of its Scan now row.
 - Version 1.8.7 (versionCode 15).
 
 ## 1.8.6 — 2026-12-08
