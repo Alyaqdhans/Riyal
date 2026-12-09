@@ -34,6 +34,8 @@ is attached there.
   now - same bank, amount and account, the same name first - and neither counts: the
   payment is marked Reversed and the return Money back. A return that matches no payment
   stays money in.
+- The sort button is an icon - the chosen order's - coloured when it is not newest first;
+  its menu names each order.
 - Version 1.8.7 (versionCode 15).
 
 ## 1.8.6 — 2026-12-08

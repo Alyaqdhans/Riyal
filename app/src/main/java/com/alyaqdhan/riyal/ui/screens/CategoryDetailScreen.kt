@@ -50,7 +50,7 @@ import com.alyaqdhan.riyal.ui.compose.CategoryBadge
 import com.alyaqdhan.riyal.ui.compose.ScrollThumb
 import com.alyaqdhan.riyal.ui.compose.bidi
 import com.alyaqdhan.riyal.ui.compose.counted
-import com.alyaqdhan.riyal.ui.compose.SortChip
+import com.alyaqdhan.riyal.ui.compose.SortButton
 import com.alyaqdhan.riyal.ui.compose.SwipeableTxnRow
 import com.alyaqdhan.riyal.ui.compose.EmptyState
 import com.alyaqdhan.riyal.ui.compose.FaceStyle
@@ -136,7 +136,7 @@ fun CategoryDetailScreen(
                         )
                     }
                 },
-                actions = { SortChip(current = order, onSelect = { sort = it.name }) },
+                actions = { SortButton(current = order, onSelect = { sort = it.name }) },
             )
         },
     ) { padding ->

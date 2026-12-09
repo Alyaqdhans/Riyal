@@ -77,7 +77,7 @@ import com.alyaqdhan.riyal.ui.compose.rememberSwipeTour
 import com.alyaqdhan.riyal.ui.compose.TxnEditSheet
 import com.alyaqdhan.riyal.ui.compose.toolbarSpace
 import com.alyaqdhan.riyal.ui.compose.TxnRow
-import com.alyaqdhan.riyal.ui.compose.SortChip
+import com.alyaqdhan.riyal.ui.compose.SortButton
 import com.alyaqdhan.riyal.ui.compose.TxnSort
 import com.alyaqdhan.riyal.ui.compose.bidi
 import com.alyaqdhan.riyal.ui.compose.dayLabel
@@ -283,7 +283,7 @@ fun TransactionsScreen(vm: MainViewModel) {
                     // Sort and Filters live here, not in the chip row: six controls in
                     // one row pushed the Transfers chip off the right edge of something
                     // that gives no sign it scrolls.
-                    SortChip(current = order, onSelect = { sort = it.name })
+                    SortButton(current = order, onSelect = { sort = it.name })
                     // Export lives in Settings with backup; this bar is for looking.
                     FilterButton(hiddenFilterCount) { showFilters = true }
                 },

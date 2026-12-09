@@ -78,7 +78,7 @@ import com.alyaqdhan.riyal.ui.compose.PeriodBar
 import com.alyaqdhan.riyal.ui.compose.ScanRefresh
 import com.alyaqdhan.riyal.ui.compose.ScrollThumb
 import com.alyaqdhan.riyal.ui.compose.SectionTitle
-import com.alyaqdhan.riyal.ui.compose.SortChip
+import com.alyaqdhan.riyal.ui.compose.SortButton
 import com.alyaqdhan.riyal.ui.compose.SwipeableTxnRow
 import com.alyaqdhan.riyal.ui.compose.TimeSlice
 import com.alyaqdhan.riyal.ui.compose.TxnRow
@@ -452,7 +452,7 @@ fun PlaceDetailScreen(
                             Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.place_rename))
                         }
                     }
-                    SortChip(current = order, onSelect = { sort = it.name })
+                    SortButton(current = order, onSelect = { sort = it.name })
                 },
             )
         },
