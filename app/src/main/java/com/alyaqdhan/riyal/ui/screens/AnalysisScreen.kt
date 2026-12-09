@@ -405,7 +405,12 @@ fun AnalysisScreen(
                                 )
                                 Column(Modifier.weight(1f)) {
                                     Text(cat.name, style = MaterialTheme.typography.bodyMedium)
-                                    DeltaText(s.amountMinor, previousSlices[s.categoryId] ?: 0L)
+                                    // More coming in is good news, more going out is not.
+                                    DeltaText(
+                                        s.amountMinor,
+                                        previousSlices[s.categoryId] ?: 0L,
+                                        upIsGood = donutType == TxnType.INCOME,
+                                    )
                                 }
                                 MoneyText(
                                     s.amountMinor,
