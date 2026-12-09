@@ -38,6 +38,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -149,8 +150,10 @@ fun TransactionsScreen(vm: MainViewModel) {
     fun RecordPage(records: List<Txn>, archived: Boolean) {
         // Sorted by date the list reads as days; sorted by size it reads as one ranking,
         // and day headers would just chop the ranking into meaningless pieces.
+        // Sorted first, then grouped: grouping keeps the order the records come in, so the
+        // days and the records in each run oldest first when Oldest is chosen.
         val grouped = remember(records, order) {
-            if (order.byDate) records.groupBy { localDateOf(it.atMillis) } else emptyMap()
+            if (order.byDate) order.applyTo(records).groupBy { localDateOf(it.atMillis) } else emptyMap()
         }
         val ranked = remember(records, order) {
             if (order.byDate) emptyList() else order.applyTo(records)
@@ -189,6 +192,15 @@ fun TransactionsScreen(vm: MainViewModel) {
         // Rows are list items with their own inset, so the list adds none at the
         // sides; the end leaves room for the bar and the Add button over it.
         val list = rememberLazyListState()
+        // A new order starts at its top. Left alone, the list keeps whichever row was first
+        // on screen, wherever the new order puts it - the middle of the list, as often as not.
+        val laidOut = remember { arrayOf(order) }
+        SideEffect {
+            if (laidOut[0] != order) {
+                laidOut[0] = order
+                list.requestScrollToItem(0)
+            }
+        }
         ScrollThumb(list, bottom = toolbarSpace) {
         LazyColumn(
             state = list,
