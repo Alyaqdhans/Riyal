@@ -121,7 +121,6 @@ class HomeFragment : ScreenFragment(R.layout.fragment_home) {
             // Accounts, Transactions and Analysis are tabs rather than pages, so these go
             // through the same switch the toolbar uses.
             onOpenAccounts = { openTab(Tab.ACCOUNTS) },
-            onOpenTransactions = { openTab(Tab.TRANSACTIONS) },
             // Top spending's See all: Analysis on Home's period, so it shows the same
             // categories.
             onOpenAnalysis = {

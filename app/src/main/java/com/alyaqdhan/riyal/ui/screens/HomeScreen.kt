@@ -2,6 +2,23 @@
 
 package com.alyaqdhan.riyal.ui.screens
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.IconButton
 import com.alyaqdhan.riyal.ui.compose.GoalsCard
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.alyaqdhan.riyal.ui.compose.FilterSheet
@@ -26,15 +43,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,26 +61,18 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.alyaqdhan.riyal.R
-import com.alyaqdhan.riyal.data.Account
 import com.alyaqdhan.riyal.data.Categories
 import com.alyaqdhan.riyal.data.ReviewItem
 import com.alyaqdhan.riyal.data.Stats
-import com.alyaqdhan.riyal.data.Txn
 import com.alyaqdhan.riyal.ui.MainViewModel
 import com.alyaqdhan.riyal.ui.compose.BudgetCard
 import com.alyaqdhan.riyal.ui.compose.CategoryBadge
@@ -78,14 +83,8 @@ import com.alyaqdhan.riyal.ui.compose.MoneySign
 import com.alyaqdhan.riyal.ui.compose.MoneyText
 import com.alyaqdhan.riyal.ui.compose.PeriodBar
 import com.alyaqdhan.riyal.ui.compose.ScanRefresh
-import com.alyaqdhan.riyal.ui.compose.TxnEditSheet
-import com.alyaqdhan.riyal.ui.compose.TxnRow
 import com.alyaqdhan.riyal.ui.compose.counted
-import com.alyaqdhan.riyal.ui.compose.dayLabel
-import com.alyaqdhan.riyal.ui.compose.iconFor
-import com.alyaqdhan.riyal.ui.compose.localDateOf
 import com.alyaqdhan.riyal.ui.compose.toolbarSpace
-import com.alyaqdhan.riyal.ui.theme.successColor
 import com.alyaqdhan.riyal.ui.compose.categoryColor
 
 /**
@@ -93,8 +92,9 @@ import com.alyaqdhan.riyal.ui.compose.categoryColor
  * use: the period, then what came in, went out and is left over, then anything waiting
  * on them, where the money sits, where it went, and the latest records.
  *
- * Every section is one card with one job, and the things that need the user are one
- * list rather than a stack of differently coloured banners competing for attention.
+ * Every section is one card with one job. The things that need the user are counted on
+ * a bell in the bar and listed in its tray, rather than stacked as banners competing with
+ * the figures; the records themselves are the Transactions tab's.
  */
 @Composable
 fun HomeScreen(
@@ -104,7 +104,6 @@ fun HomeScreen(
     onOpenAccounts: () -> Unit,
     onOpenNeedsCategory: () -> Unit,
     onOpenSetup: () -> Unit,
-    onOpenTransactions: () -> Unit,
     onOpenAnalysis: () -> Unit,
 ) {
     val txns by vm.countedTxns.collectAsState()
@@ -120,7 +119,6 @@ fun HomeScreen(
     val needsAccountCheck by vm.accountsNeedConfirming.collectAsState()
     val setupDone by vm.setupDone.collectAsState()
     val pendingTransfers by vm.pendingTransfers.collectAsState()
-    val askEachTime by vm.askEachTime.collectAsState()
     val slice by vm.slice.collectAsState()
     val moneySenders by vm.moneySenders.collectAsState()
     var askingAbout by remember { mutableStateOf<SenderEvidence?>(null) }
@@ -139,12 +137,7 @@ fun HomeScreen(
         Stats.breakdownIn(shown, slice.start, slice.endExclusive, currency, filter.oneAccount).take(4)
     }
     val pending = remember(reviews) { reviews.filter { it.state == ReviewItem.STATE_PENDING } }
-    // The newest records of the period chosen above, so the dates switch the list too.
-    val recent = remember(shown, slice) {
-        shown.asSequence().filter { slice.contains(it.atMillis) }.take(8).toList()
-            .groupBy { localDateOf(it.atMillis) }
-    }
-    var picker by remember { mutableStateOf<Txn?>(null) }
+    var showAttention by rememberSaveable { mutableStateOf(false) }
 
     val attention = buildList {
         if (hasPerm && !setupDone) {
@@ -209,8 +202,20 @@ fun HomeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.tab_home)) },
-                actions = { FilterButton(filter.count) { showFilters = true } },
+                // The app's name, large and bold in its own colour, the way a messaging
+                // app heads its home: this screen is the app, where the other tabs are
+                // one thing each.
+                title = {
+                    Text(
+                        stringResource(R.string.tab_home),
+                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                },
+                actions = {
+                    AttentionBell(attention.size) { showAttention = true }
+                    FilterButton(filter.count) { showFilters = true }
+                },
             )
         },
     ) { padding ->
@@ -271,52 +276,20 @@ fun HomeScreen(
                 if (!hasPerm) {
                     item(key = "permission") { PermissionCard(onRequestPermission) }
                 }
-                if (attention.isNotEmpty()) {
-                    item(key = "attention") { AttentionCard(attention) }
-                }
                 if (topSpending.isNotEmpty()) {
                     item(key = "top") { TopSpendingCard(topSpending, currency, onOpenAnalysis) }
                 }
-                item(key = "recent-header") {
-                    SectionHeader(
-                        stringResource(R.string.home_recent_transactions),
-                        action = stringResource(R.string.home_see_all).takeIf { recent.isNotEmpty() },
-                        onAction = onOpenTransactions,
-                    )
-                }
-                if (recent.isEmpty()) {
+                // Nothing read yet: what the cards above are waiting for.
+                if (txns.isEmpty()) {
                     item(key = "empty") {
-                        if (txns.isEmpty()) {
-                            EmptyState(
-                                title = stringResource(R.string.home_empty_title),
-                                subtitle = stringResource(
-                                    if (hasPerm) R.string.home_empty_with_permission
-                                    else R.string.home_empty_without_permission
-                                ),
-                                icon = R.drawable.ic_nav_records,
-                            )
-                        } else {
-                            // Records exist, just none in these dates.
-                            EmptyState(
-                                title = stringResource(R.string.home_period_empty, slice.title()),
-                                subtitle = stringResource(R.string.home_period_empty_hint),
-                                icon = R.drawable.ic_sym_calendar_month,
-                            )
-                        }
-                    }
-                } else {
-                    recent.forEach { (date, dayTxns) ->
-                        item(key = "day-$date", contentType = "day") {
-                            Text(
-                                dayLabel(date),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                            )
-                        }
-                        items(dayTxns, key = { it.id }, contentType = { "record" }) { txn ->
-                            TxnRow(txn, onClick = { picker = txn }, accounts = accounts, showDate = false)
-                        }
+                        EmptyState(
+                            title = stringResource(R.string.home_empty_title),
+                            subtitle = stringResource(
+                                if (hasPerm) R.string.home_empty_with_permission
+                                else R.string.home_empty_without_permission
+                            ),
+                            icon = R.drawable.ic_nav_records,
+                        )
                     }
                 }
             }
@@ -346,38 +319,11 @@ fun HomeScreen(
         )
     }
 
-    picker?.let { txn ->
-        TxnEditSheet(
-            txn = txn,
-            accounts = accounts,
-            onApply = { categoryId, rulePattern ->
-                vm.setCategory(txn, categoryId, rulePattern)
-                picker = null
-            },
-            onDismiss = { picker = null },
-            rememberByDefault = vm.prefs.smartRules,
-            categoryUse = categoryUse,
-            askEachTime = askEachTime,
-            onAskEachTime = { vm.setAskEachTime(txn.merchant.orEmpty(), it) },
-            onSetAccount = {
-                vm.setTxnAccount(txn, it)
-                picker = null
-            },
-            onMarkTransfer = { from, to ->
-                vm.markAsTransfer(txn, from, to)
-                picker = null
-            },
-            onSplitTransfer = {
-                vm.splitTransfer(txn)
-                picker = null
-            },
-            onReadDifferently = { fields ->
-                vm.teachReading(txn.sender, txn.body, fields)
-                picker = null
-            },
-            defaultCurrency = vm.prefs.defaultCurrency,
-        )
+    if (showAttention) {
+        AttentionTray(attention, onDismiss = { showAttention = false })
     }
+    // Answered or opened from elsewhere: an empty tray has nothing to show.
+    LaunchedEffect(attention.isEmpty()) { if (attention.isEmpty()) showAttention = false }
 }
 
 /** How many senders that look like money Home asks about at once. */
@@ -391,17 +337,6 @@ private data class Attention(
     val onClick: () -> Unit,
 )
 
-/** A section's title, with its one way further in on the other side. */
-@Composable
-private fun SectionHeader(title: String, action: String? = null, onAction: () -> Unit = {}) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-        if (action != null) TextButton(onClick = onAction, shapes = ButtonDefaults.shapes()) { Text(action) }
-    }
-}
 
 /**
  * What the period came to: what is left, large, with what went out and what came in as
@@ -524,23 +459,49 @@ private fun PermissionCard(onRequestPermission: () -> Unit) {
     }
 }
 
-/** Everything waiting on the user, as one list with one row each. */
+/**
+ * What is waiting on the user, as a bell in the bar with how many things it is: kept out
+ * of the way of the figures, and said in the colour that means "for you to look at".
+ */
 @Composable
-private fun AttentionCard(items: List<Attention>) {
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Text(
-            stringResource(R.string.home_attention),
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
-        )
-        items.forEach { a ->
-            ListItem(
-                onClick = a.onClick,
-                leadingContent = { Icon(painterResource(a.icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                supportingContent = { OneLine(a.subtitle) },
-                trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            ) { OneLine(a.title) }
+private fun AttentionBell(count: Int, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = count > 0) {
+        BadgedBox(badge = { if (count > 0) Badge { Text(count.toString()) } }) {
+            Icon(
+                painterResource(R.drawable.ic_sym_notifications),
+                contentDescription = stringResource(R.string.home_attention),
+            )
+        }
+    }
+}
+
+/** The bell's tray: everything waiting on the user, one row each, each opening its page. */
+@Composable
+private fun AttentionTray(items: List<Attention>, onDismiss: () -> Unit) {
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val scope = rememberCoroutineScope()
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Column(Modifier.padding(bottom = 28.dp)) {
+            Text(
+                stringResource(R.string.home_attention),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+            )
+            items.forEach { a ->
+                ListItem(
+                    // The tray slides away first, then the row's page opens.
+                    onClick = {
+                        scope.launch { sheetState.hide() }.invokeOnCompletion {
+                            onDismiss()
+                            a.onClick()
+                        }
+                    },
+                    leadingContent = { Icon(painterResource(a.icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                    supportingContent = { OneLine(a.subtitle) },
+                    trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                ) { OneLine(a.title) }
+            }
         }
     }
 }

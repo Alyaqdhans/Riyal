@@ -311,7 +311,6 @@
     <string name="settings_language_arabic">العربية</string>
 
     <string name="home_net">Net</string>
-    <string name="home_recent_transactions">Recent transactions</string>
 
     <string name="home_sms_off_title">SMS access is off</string>
     <string name="home_sms_off_body">Reading happens only when you ask, and never leaves this phone.</string>
@@ -332,8 +331,6 @@
 
 
     <string name="home_empty_title">Nothing recorded yet</string>
-    <string name="home_period_empty">Nothing in %1$s</string>
-    <string name="home_period_empty_hint">Pick other dates above to see more.</string>
     <string name="home_empty_with_permission">Settings › Scan now reads your inbox, narrating everything it does.</string>
     <string name="home_empty_without_permission">Allow SMS reading, then scan whenever you choose.</string>
 

@@ -24,6 +24,10 @@ is attached there.
   shows what that would change ("12 records read differently", "Account gone: Example Bank
   · 1234") before anything does. The "Where it lives" row, which only said "this phone
   only", is gone.
+- **A tidier Home.** Its title is the app's name, large and bold in the app's colour. What
+  waits on you - Review, records needing a category, a sender to answer - is a bell in the
+  bar with a red count, opening a tray with the same rows, instead of a card among the
+  figures. And the latest records are left to the Transactions tab.
 - Version 1.8.7 (versionCode 15).
 
 ## 1.8.6 — 2026-12-08
