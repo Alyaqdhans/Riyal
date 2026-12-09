@@ -4,7 +4,11 @@ Every release of Riyal, newest first. Released versions are condensed from their
 [GitHub release notes](https://github.com/Alyaqdhans/Riyal/releases); the APK for each
 is attached there.
 
-## 1.8.6 — unreleased (branch `1.8.6`)
+## 1.8.7 — unreleased (branch `1.8.7`)
+
+- Version 1.8.7 (versionCode 15).
+
+## 1.8.6 — 2026-12-08
 
 ### Reading messages
 

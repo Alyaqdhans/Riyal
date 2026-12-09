@@ -18,8 +18,8 @@ android {
         applicationId = "com.alyaqdhan.riyal"
         minSdk = 29
         targetSdk = 37
-        versionCode = 14
-        versionName = "1.8.6"
+        versionCode = 15
+        versionName = "1.8.7"
 
         androidResources {
             localeFilters += listOf("en", "ar")
