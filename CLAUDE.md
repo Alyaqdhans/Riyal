@@ -169,6 +169,7 @@ $env:JAVA_HOME='C:\Program Files\Android\Android Studio1\jbr'   # java on PATH i
 | `data/MoneySenders.kt` | Senders the gate leaves out, judged by what they send: `SenderEvidence` (messages, ones quoting a balance, balance proofs), carried across scans in `Store.senderEvidence` |
 | `data/AccountDiscovery.kt` | Banks list, accounts proposed from messages, routing a message to an account |
 | `data/Goals.kt` | A goal (an amount, what was put by and since when) and `Goals.estimate`: saved is that plus what came in and stayed since; the wait is the rest at the average net of the last full months, in days, months and salaries |
+| `data/Repair.kt` | Settings' Repair: the inbox read again into a copy of the store (`Store(fileName = Repair.FILE_NAME)`) seeded by `Store.repairSeed` with only what the user decided, accounts carried over by id (`Store.adoptAccounts`), compared (`Repair.compare`) and put in place (`Store.replaceWith`) only on the user's yes |
 | `data/TransferMatcher.kt` | Pairs an expense and an income across your own accounts |
 | `data/Updates.kt` | **All network code**: GitHub releases list + APK download. `ApkInstaller.kt` hands the file to Android via FileProvider |
 | `ui/MainViewModel.kt` | One VM for every screen, owned by `RiyalApp` (`Context.riyalViewModel`): scanning, setup flow, updates, edits |
@@ -242,7 +243,9 @@ $env:JAVA_HOME='C:\Program Files\Android\Android Studio1\jbr'   # java on PATH i
 
 The scan fingerprint includes the parser version, skeleton version, labels, excluded
 senders and FX overrides, so changing any of them makes the next scan re-read
-everything.
+everything. It holds the app's version code too, so every update reads the inbox again:
+a change to the reading does not always come with a version bump. What a full scan
+keeps across it - accounts, learned fields - Settings' Repair rebuilds from scratch.
 
 ## Gotchas
 

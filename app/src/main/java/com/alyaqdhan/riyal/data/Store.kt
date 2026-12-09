@@ -31,7 +31,12 @@ import com.alyaqdhan.riyal.R
  * output plus a yes/no per proposal, and [txns] is recomputed from both. That is what
  * makes "actually, that wasn't a transfer" a one-tap undo rather than a rescan.
  */
-class Store(context: Context, autoConfirmTransfers: Boolean = true) {
+class Store(
+    context: Context,
+    autoConfirmTransfers: Boolean = true,
+    /** The file it keeps; a repair reads into a copy of its own before anything is replaced. */
+    private val fileName: String = "riyal_store.json",
+) {
 
     /**
      * Whether a freshly matched pair counts as a transfer straight away instead of
@@ -43,7 +48,12 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
-    private val file: File by lazy { File(appContext.filesDir, "riyal_store.json") }
+    private val file: File by lazy { File(appContext.filesDir, fileName) }
+
+    /** How many times the file has been written: a repair checks nothing changed under it. */
+    @Volatile
+    var writes = 0L
+        private set
 
     /** What the scan produced plus manual entries, before transfer pairs are collapsed. */
     private var rawTxns: List<Txn> = emptyList()
@@ -632,9 +642,17 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
      * quoting them is routed there from now on instead of founding the account again.
      */
     suspend fun mergeAccount(fromId: String, intoId: String) = mutex.withLock {
-        if (fromId == intoId) return@withLock
-        val from = _accounts.value.firstOrNull { it.id == fromId } ?: return@withLock
-        val into = _accounts.value.firstOrNull { it.id == intoId } ?: return@withLock
+        if (mergeAccountLocked(fromId, intoId)) {
+            recomputeTxnsLocked()
+            persistLocked()
+        }
+    }
+
+    /** [mergeAccount] under the lock, leaving the recompute and the write to the caller. */
+    private fun mergeAccountLocked(fromId: String, intoId: String): Boolean {
+        if (fromId == intoId) return false
+        val from = _accounts.value.firstOrNull { it.id == fromId } ?: return false
+        val into = _accounts.value.firstOrNull { it.id == intoId } ?: return false
         val digits = (from.aliases + listOfNotNull(from.last4)) - listOfNotNull(into.last4).toSet()
         // The balance starts from whichever of the two was quoted last. That figure
         // already counts everything before it; keeping the other's older or missing one
@@ -662,8 +680,7 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
         }
         for ((k, v) in accountOverrides.toMap()) if (v == fromId) accountOverrides[k] = intoId
         _labels.value = _labels.value.mapValues { (_, l) -> if (l.accountId == fromId) l.copy(accountId = intoId) else l }
-        recomputeTxnsLocked()
-        persistLocked()
+        return true
     }
 
     /** [last4] becomes the account's number; the number it had becomes an alias. */
@@ -716,6 +733,101 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
 
     suspend fun deleteGoal(id: String) = mutex.withLock {
         _goals.value = _goals.value.filter { it.id != id }
+        persistLocked()
+    }
+
+    // ─────────────────────────── repair ───────────────────────────
+
+    /**
+     * The store as a repair starts it: everything the user decided, and nothing the inbox
+     * was read into. A pass over everything builds the rest again with this version's
+     * reading. Kept: records made by hand, accounts made by hand or that a taught kind of
+     * message is routed to, what the user showed about where a kind keeps its facts, and
+     * every answer, edit, list, budget and goal.
+     */
+    suspend fun repairSeed(): String = mutex.withLock {
+        val root = jsonLocked()
+        val routed = _labels.value.values.mapNotNullTo(HashSet()) { it.accountId }
+        root.put("txns", JSONArray().apply { rawTxns.filter { it.manual }.forEach { put(txnToJson(it)) } })
+        root.put("accounts", JSONArray().apply {
+            _accounts.value.filter { it.senderIds.isEmpty() || it.id in routed }.forEach { put(accountToJson(it)) }
+        })
+        root.put("fields", JSONObject().apply {
+            _fields.value.filterValues { it.taught }.forEach { (key, f) -> put(key, fieldsToJson(f)) }
+        })
+        for (key in listOf("transfers", "templates", "moneySenders", "reversals", "summary", "senders")) root.remove(key)
+        root.toString()
+    }
+
+    /** The whole store as its file would hold it now. */
+    suspend fun exportJson(): String = mutex.withLock { jsonLocked().toString() }
+
+    /** Everything replaced by [json], a store's whole file: a repair's copy, once it is accepted. */
+    suspend fun replaceWith(json: String) = mutex.withLock {
+        val tmp = File(file.parentFile, file.name + ".tmp")
+        tmp.writeText(json)
+        if (!tmp.renameTo(file)) {
+            file.delete()
+            tmp.renameTo(file)
+        }
+        writes++
+        clearLocked()
+        loadLocked()
+    }
+
+    /** This store's file deleted: a repair's copy, once it has been compared. */
+    fun deleteFile() {
+        file.delete()
+    }
+
+    /**
+     * After a repair's reading, what the user did to the accounts it found again: their
+     * names, kinds and colours, a balance they gave one the bank never quotes, the digits
+     * they merged into one (whose account, made again by this reading, is merged into it
+     * again), and the ones they deleted. [old] is the accounts before the repair; one
+     * found again has the same id, which is made from its sender and its number.
+     */
+    suspend fun adoptAccounts(old: List<Account>, deletedIds: Set<String>) = mutex.withLock {
+        val before = old.associateBy { it.id }
+        // Deleted, and found again only because its messages are still in the inbox.
+        val unwanted = _accounts.value.filter { it.id in deletedIds && it.id !in before }.mapTo(HashSet()) { it.id }
+        _accounts.value = _accounts.value.filter { it.id !in unwanted }.map { a ->
+            val was = before[a.id] ?: return@map a
+            val opening = if (a.needsBalance && !was.needsBalance) was else a
+            a.copy(
+                name = was.name,
+                kind = was.kind,
+                color = was.color,
+                archived = was.archived,
+                aliases = a.aliases + was.aliases - listOfNotNull(a.last4).toSet(),
+                openingBalanceMinor = opening.openingBalanceMinor,
+                openingAtMillis = opening.openingAtMillis,
+                needsBalance = opening.needsBalance,
+            )
+        }
+        for (was in old) {
+            for (tail in was.aliases) {
+                val into = _accounts.value.firstOrNull { it.id == was.id } ?: break
+                val senders = into.senderIds.mapTo(HashSet()) { it.lowercase() }
+                val other = _accounts.value.firstOrNull { a ->
+                    a.id != into.id && a.last4 == tail && a.senderIds.any { it.lowercase() in senders }
+                } ?: continue
+                mergeAccountLocked(other.id, into.id)
+            }
+        }
+        // Whatever pointed at an account that is gone points nowhere in particular.
+        val ids = _accounts.value.mapTo(HashSet()) { it.id }
+        rawTxns = rawTxns.map {
+            it.copy(
+                fromAccountId = it.fromAccountId?.takeIf { id -> id in ids },
+                toAccountId = it.toAccountId?.takeIf { id -> id in ids },
+            )
+        }
+        for ((k, v) in accountOverrides.toMap()) if (v !in ids) accountOverrides.remove(k)
+        _labels.value = _labels.value.mapValues { (_, l) ->
+            if (l.accountId != null && l.accountId !in ids) l.copy(accountId = null) else l
+        }
+        recomputeTxnsLocked()
         persistLocked()
     }
 
@@ -1326,68 +1438,75 @@ class Store(context: Context, autoConfirmTransfers: Boolean = true) {
 
     private fun persistLocked() {
         try {
-            val root = JSONObject()
-            root.put("v", SCHEMA_VERSION)
-            root.put("txns", JSONArray().apply { rawTxns.forEach { put(txnToJson(it)) } })
-            root.put("reviews", JSONArray().apply { _reviews.value.forEach { put(reviewToJson(it)) } })
-            root.put("rules", JSONArray().apply { _rules.value.forEach { put(ruleToJson(it)) } })
-            root.put("askEachTime", JSONArray().apply { _askEachTime.value.forEach { put(it) } })
-            root.put("placeGroups", JSONArray().apply { _placeGroups.value.forEach { put(placeGroupToJson(it)) } })
-            root.put("senders", JSONArray().apply { _senders.value.forEach { put(it) } })
-            root.put("muted", JSONArray().apply { _muted.value.forEach { put(mutedToJson(it)) } })
-            root.put("needed", JSONArray().apply { _needed.value.forEach { put(it) } })
-            root.put("moneySenders", JSONArray().apply { _senderEvidence.value.forEach { put(evidenceToJson(it)) } })
-            root.put("reversals", JSONArray().apply { _reversals.value.forEach { put(reversalToJson(it)) } })
-            root.put("categories", JSONArray().apply { _categories.value.forEach { put(categoryToJson(it)) } })
-            root.put("accounts", JSONArray().apply { _accounts.value.forEach { put(accountToJson(it)) } })
-            root.put("budgets", JSONArray().apply { _budgets.value.forEach { put(budgetToJson(it)) } })
-            root.put("goals", JSONArray().apply { _goals.value.forEach { put(goalToJson(it)) } })
-            root.put("transfers", JSONArray().apply { _transfers.value.forEach { put(transferToJson(it)) } })
-            root.put("overrides", JSONObject().apply { overrides.forEach { (k, v) -> put(k, v) } })
-            root.put("accountOverrides", JSONObject().apply { accountOverrides.forEach { (k, v) -> put(k, v) } })
-            root.put("transferDecisions", JSONObject().apply { transferDecisions.forEach { (k, v) -> put(k, v) } })
-            root.put("manualTransfers", JSONObject().apply {
-                manualTransfers.forEach { (id, ends) ->
-                    put(id, JSONObject().apply {
-                        put("from", ends.first ?: JSONObject.NULL)
-                        put("to", ends.second ?: JSONObject.NULL)
-                    })
-                }
-            })
-            root.put("ignored", JSONArray().apply { ignored.forEach { put(it) } })
-            root.put("bin", JSONArray().apply { _bin.value.forEach { put(binRecordToJson(it)) } })
-            root.put("binAccounts", JSONArray().apply { _binAccounts.value.forEach { put(binAccountToJson(it)) } })
-            root.put("archivedTxns", JSONArray().apply { archived.forEach { put(it) } })
-            root.put("deferred", JSONArray().apply { deferred.forEach { put(it) } })
-            root.put("skeleton", Skeleton.VERSION)
-            root.put("labels", JSONObject().apply {
-                _labels.value.forEach { (key, l) ->
-                    put(key, JSONObject().apply {
-                        put("k", l.kind.name)
-                        put("at", l.atMillis)
-                        l.accountId?.let { put("acc", it) }
-                    })
-                }
-            })
-            root.put("templates", JSONArray().apply { _templates.value.forEach { put(templateToJson(it)) } })
-            root.put("fields", JSONObject().apply { _fields.value.forEach { (key, f) -> put(key, fieldsToJson(f)) } })
-            _lastSummary.value?.let { s ->
-                root.put("summary", JSONObject().apply {
-                    put("at", s.at); put("took", s.tookMs); put("scanned", s.scanned)
-                    put("matched", s.matched); put("parsed", s.parsed)
-                    put("review", s.review); put("skipped", s.skipped)
-                    put("transfers", s.transfers)
-                })
-            }
+            val root = jsonLocked()
             val tmp = File(file.parentFile, file.name + ".tmp")
             tmp.writeText(root.toString())
             if (!tmp.renameTo(file)) {
                 file.delete()
                 tmp.renameTo(file)
             }
+            writes++
         } catch (e: Exception) {
             Verbose.fail(R.string.log_store_save_failed, e.message)
         }
+    }
+
+    /** Everything the file holds, as it would be written now. */
+    private fun jsonLocked(): JSONObject {
+        val root = JSONObject()
+        root.put("v", SCHEMA_VERSION)
+        root.put("txns", JSONArray().apply { rawTxns.forEach { put(txnToJson(it)) } })
+        root.put("reviews", JSONArray().apply { _reviews.value.forEach { put(reviewToJson(it)) } })
+        root.put("rules", JSONArray().apply { _rules.value.forEach { put(ruleToJson(it)) } })
+        root.put("askEachTime", JSONArray().apply { _askEachTime.value.forEach { put(it) } })
+        root.put("placeGroups", JSONArray().apply { _placeGroups.value.forEach { put(placeGroupToJson(it)) } })
+        root.put("senders", JSONArray().apply { _senders.value.forEach { put(it) } })
+        root.put("muted", JSONArray().apply { _muted.value.forEach { put(mutedToJson(it)) } })
+        root.put("needed", JSONArray().apply { _needed.value.forEach { put(it) } })
+        root.put("moneySenders", JSONArray().apply { _senderEvidence.value.forEach { put(evidenceToJson(it)) } })
+        root.put("reversals", JSONArray().apply { _reversals.value.forEach { put(reversalToJson(it)) } })
+        root.put("categories", JSONArray().apply { _categories.value.forEach { put(categoryToJson(it)) } })
+        root.put("accounts", JSONArray().apply { _accounts.value.forEach { put(accountToJson(it)) } })
+        root.put("budgets", JSONArray().apply { _budgets.value.forEach { put(budgetToJson(it)) } })
+        root.put("goals", JSONArray().apply { _goals.value.forEach { put(goalToJson(it)) } })
+        root.put("transfers", JSONArray().apply { _transfers.value.forEach { put(transferToJson(it)) } })
+        root.put("overrides", JSONObject().apply { overrides.forEach { (k, v) -> put(k, v) } })
+        root.put("accountOverrides", JSONObject().apply { accountOverrides.forEach { (k, v) -> put(k, v) } })
+        root.put("transferDecisions", JSONObject().apply { transferDecisions.forEach { (k, v) -> put(k, v) } })
+        root.put("manualTransfers", JSONObject().apply {
+            manualTransfers.forEach { (id, ends) ->
+                put(id, JSONObject().apply {
+                    put("from", ends.first ?: JSONObject.NULL)
+                    put("to", ends.second ?: JSONObject.NULL)
+                })
+            }
+        })
+        root.put("ignored", JSONArray().apply { ignored.forEach { put(it) } })
+        root.put("bin", JSONArray().apply { _bin.value.forEach { put(binRecordToJson(it)) } })
+        root.put("binAccounts", JSONArray().apply { _binAccounts.value.forEach { put(binAccountToJson(it)) } })
+        root.put("archivedTxns", JSONArray().apply { archived.forEach { put(it) } })
+        root.put("deferred", JSONArray().apply { deferred.forEach { put(it) } })
+        root.put("skeleton", Skeleton.VERSION)
+        root.put("labels", JSONObject().apply {
+            _labels.value.forEach { (key, l) ->
+                put(key, JSONObject().apply {
+                    put("k", l.kind.name)
+                    put("at", l.atMillis)
+                    l.accountId?.let { put("acc", it) }
+                })
+            }
+        })
+        root.put("templates", JSONArray().apply { _templates.value.forEach { put(templateToJson(it)) } })
+        root.put("fields", JSONObject().apply { _fields.value.forEach { (key, f) -> put(key, fieldsToJson(f)) } })
+        _lastSummary.value?.let { s ->
+            root.put("summary", JSONObject().apply {
+                put("at", s.at); put("took", s.tookMs); put("scanned", s.scanned)
+                put("matched", s.matched); put("parsed", s.parsed)
+                put("review", s.review); put("skipped", s.skipped)
+                put("transfers", s.transfers)
+            })
+        }
+        return root
     }
 
     private fun <T> JSONArray?.toListOf(mapper: (JSONObject) -> T): List<T> {

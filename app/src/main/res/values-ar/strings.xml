@@ -167,6 +167,50 @@
     <string name="set_budget_detail">خطط إنفاقك لكل تصنيف، وتظهر في الرئيسية</string>
     <string name="set_deleted">المحذوفات</string>
     <string name="set_deleted_detail">استرجع حسابًا أو سجلًا أو مرسلًا أزلته</string>
+    <string name="set_repair">إصلاح</string>
+    <string name="set_repair_detail">إعادة قراءة كل الرسائل كما يقرؤها هذا الإصدار</string>
+    <string name="set_repair_needs_sms">يحتاج إذن الرسائل</string>
+    <string name="repair_title">إعادة القراءة</string>
+    <string name="repair_checking">تُعاد قراءة كل الرسائل في نسخة، من بداية نظيفة، كما يقرؤها هذا الإصدار. ولا يتغير شيء حتى توافق.</string>
+    <string name="repair_none_title">لا شيء يحتاج إصلاحًا</string>
+    <string name="repair_none_body">بإعادة القراءة يبقى كل شيء كما هو الآن.</string>
+    <string name="repair_ready_title">إصلاح هذه؟</string>
+    <string name="repair_apply">إصلاح</string>
+    <string name="repair_account_added">حساب جديد: %1$s</string>
+    <string name="repair_account_removed">حساب يُزال: %1$s</string>
+    <string name="repair_keeps">ما علّمته أو عدّلته أو أرشفته أو أضفته بيدك يبقى كما هو.</string>
+    <plurals name="repair_changed">
+        <item quantity="zero">لا سجل يُقرأ بشكل مختلف</item>
+        <item quantity="one">يُقرأ سجل واحد بشكل مختلف</item>
+        <item quantity="two">يُقرأ سجلان بشكل مختلف</item>
+        <item quantity="few">تُقرأ %d سجلات بشكل مختلف</item>
+        <item quantity="many">يُقرأ %d سجلاً بشكل مختلف</item>
+        <item quantity="other">يُقرأ %d سجل بشكل مختلف</item>
+    </plurals>
+    <plurals name="repair_added">
+        <item quantity="zero">لا سجل يُضاف</item>
+        <item quantity="one">يُضاف سجل واحد</item>
+        <item quantity="two">يُضاف سجلان</item>
+        <item quantity="few">تُضاف %d سجلات</item>
+        <item quantity="many">يُضاف %d سجلاً</item>
+        <item quantity="other">يُضاف %d سجل</item>
+    </plurals>
+    <plurals name="repair_removed">
+        <item quantity="zero">لا سجل يُزال</item>
+        <item quantity="one">يُزال سجل واحد</item>
+        <item quantity="two">يُزال سجلان</item>
+        <item quantity="few">تُزال %d سجلات</item>
+        <item quantity="many">يُزال %d سجلاً</item>
+        <item quantity="other">يُزال %d سجل</item>
+    </plurals>
+    <plurals name="repair_reversed">
+        <item quantity="zero">لا دفعة استردها البنك</item>
+        <item quantity="one">تُعلَّم دفعة واحدة بأن البنك استردها</item>
+        <item quantity="two">تُعلَّم دفعتان بأن البنك استردهما</item>
+        <item quantity="few">تُعلَّم %d دفعات بأن البنك استردها</item>
+        <item quantity="many">تُعلَّم %d دفعة بأن البنك استردها</item>
+        <item quantity="other">تُعلَّم %d دفعة بأن البنك استردها</item>
+    </plurals>
     <string name="deleted_title">المحذوفات</string>
     <string name="deleted_accounts">الحسابات</string>
     <string name="deleted_records">السجلات</string>
@@ -867,7 +911,6 @@
     <string name="set_card_data">بياناتك</string>
     <string name="set_export_txns">تصدير المعاملات</string>
     <string name="set_verbose_log">السجل التفصيلي</string>
-    <string name="set_where_it_lives">أين تُحفظ</string>
     <string name="set_backup">النسخ الاحتياطي</string>
     <string name="set_restore">استيراد من نسخة احتياطية</string>
     <string name="set_backup_messages">تضمين نص الرسائل</string>
@@ -889,7 +932,6 @@
     <string name="backup_import_action">استيراد</string>
     <string name="log_import_done">استُورد من النسخة الاحتياطية: %1$s</string>
     <string name="log_import_nothing">لا تحوي تلك النسخة شيئًا للاستيراد، فلم يتغير شيء</string>
-    <string name="set_this_phone_only">على هذا الهاتف وحده</string>
     <string name="set_card_about">عن التطبيق</string>
     <string name="set_checking">جارٍ التحقق…</string>
     <string name="set_update_available">%1$s متاح</string>
@@ -1024,6 +1066,12 @@
     <string name="log_budget_copied">نسخت خطة الميزانية: \"%1$s\" ← \"%2$s\"</string>
     <string name="log_goal_saved">حفظت هدفًا: \"%1$s\"، %2$s</string>
     <string name="log_goal_deleted">حذفت هدفًا: \"%1$s\"</string>
+    <string name="log_repair_started">الإصلاح: إعادة قراءة كل الرسائل في نسخة</string>
+    <string name="log_repair_ready">الإصلاح: سجلات تُضاف %1$d، وتُزال %2$d، وتُقرأ بشكل مختلف %3$d؛ وحسابات تُزال %4$d، وجديدة %5$d</string>
+    <string name="log_repair_applied">الإصلاح: حلّت النسخة محل السجلات، بموافقتك</string>
+    <string name="log_repair_cancelled">الإصلاح: أُلغي، ولم يتغير شيء</string>
+    <string name="log_repair_stale">الإصلاح: تغيّرت السجلات أثناء القراءة، فتُعاد القراءة</string>
+    <string name="log_repair_failed">الإصلاح: توقف (%1$s)، ولم يتغير شيء</string>
     <string name="log_category_set">حدَّدت التصنيف: \"%1$s\" ← %2$s</string>
     <string name="log_rule_saved_recat">حُفظت قاعدة: \"%1$s\" ← %2$s · وأُعيد تصنيف %3$s</string>
     <string name="log_filed">صنَّفت: %1$s من \"%2$s\" ← %3$s</string>

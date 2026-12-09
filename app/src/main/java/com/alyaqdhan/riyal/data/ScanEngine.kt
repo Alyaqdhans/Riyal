@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.alyaqdhan.riyal.R
 
 import android.content.Context
+import android.content.pm.PackageManager
 import com.alyaqdhan.riyal.core.Currencies
 import com.alyaqdhan.riyal.core.Dates
 import com.alyaqdhan.riyal.core.LogLine
@@ -34,6 +35,13 @@ class ScanEngine(
 ) {
 
     /**
+     * The time of the newest message the last [run] read. A run that does not [commit]
+     * leaves the preferences alone; a repair writes this once its copy is accepted.
+     */
+    var readUpTo: Long = 0L
+        private set
+
+    /**
      * @param phase what is happening. Reading the messages is only part of a pass: on a
      *   large inbox the stages after it take seconds of their own, and while they ran
      *   the bar sat at 100% looking like a hang.
@@ -58,8 +66,11 @@ class ScanEngine(
      *   from the inbox, and the only thing that re-parses old records. Forced by the
      *   app when the settings that produced the stored records change, and available to
      *   the user as "Rescan everything".
+     * @param commit write what the run read up to, and what it read with, to the
+     *   preferences. A repair's run into a copy of the store does not: nothing changes
+     *   until the copy is accepted.
      */
-    suspend fun run(full: Boolean = false, onProgress: (Progress) -> Unit): ScanSummary {
+    suspend fun run(full: Boolean = false, commit: Boolean = true, onProgress: (Progress) -> Unit): ScanSummary {
         // Everything below reads what is already stored - the accounts, the rules, the
         // dismissed message kinds - and none of those reads takes the store's lock. On
         // app launch they used to happen while the file was still being read, so the
@@ -209,7 +220,7 @@ class ScanEngine(
         // bank, or the gate below can never take effect on this device. Once only:
         // since then a sender is approved by the user (the setup, Settings › Lists),
         // and one they asked to be read is not quietly dropped at the next scan.
-        if (allowlist.isNotEmpty() && !prefs.allowlistCleaned) {
+        if (commit && allowlist.isNotEmpty() && !prefs.allowlistCleaned) {
             val bogus = allowlist.filterNot { name ->
                 Banks.looksLikeBank(name) || AccountDiscovery.isKnownSender(existingAccounts, name)
             }
@@ -223,7 +234,7 @@ class ScanEngine(
                 )
             }
         }
-        prefs.allowlistCleaned = true
+        if (commit) prefs.allowlistCleaned = true
 
         // ── stage 1: read every message ───────────────────────────────────
         //
@@ -821,9 +832,11 @@ class ScanEngine(
         // The high-water mark moves only after the store has taken the work. A scan that
         // threw on the way here leaves it where it was, so the next one reads the same
         // messages again rather than stepping over them.
-        prefs.scanHighWaterMillis =
-            maxOf(prefs.scanHighWaterMillis, messages.maxOfOrNull { it.atMillis } ?: 0L)
-        prefs.scanFingerprint = fingerprint
+        readUpTo = messages.maxOfOrNull { it.atMillis } ?: 0L
+        if (commit) {
+            prefs.scanHighWaterMillis = maxOf(prefs.scanHighWaterMillis, readUpTo)
+            prefs.scanFingerprint = fingerprint
+        }
 
         Verbose.scan(R.string.scanlog_finished, String.format(Locale.ROOT, "%.1f", took / 1000f))
         // Where the time went, because "the scan is slow" is not something anyone can
@@ -883,8 +896,13 @@ class ScanEngine(
      * to preferences and read back, and when something goes wrong with scanning this is
      * the string worth being able to look at.
      */
+    fun fingerprint(): String = fingerprintOf()
+
     private fun fingerprintOf(): String = listOf(
         "v${SmsParser.VERSION}",
+        // Every update reads the inbox again: a change to how messages are read does not
+        // always come with a version above, and records read the old way stayed so.
+        "app=${appVersionCode()}",
         prefs.expenseKeywords.sorted().joinToString(","),
         prefs.incomeKeywords.sorted().joinToString(","),
         prefs.defaultCurrency,
@@ -911,6 +929,12 @@ class ScanEngine(
             }
             .hashCode().toString(16),
     ).joinToString("|")
+
+    private fun appVersionCode(): Long = try {
+        context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
+    } catch (e: PackageManager.NameNotFoundException) {
+        0L
+    }
 
     /** One message the reader got to, with what is needed to decide what it was. */
     private data class Read(

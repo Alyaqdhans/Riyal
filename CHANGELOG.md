@@ -16,6 +16,14 @@ is attached there.
   the filter, the period chosen on one is the period on every one, Analysis's Places
   included.
 - A goal's bar is wavy, and holds still.
+- **Repair, and an update reads everything again.** Records kept the reading they were made
+  with, so a change to how messages are read in an update could leave older ones read the
+  old way. The first scan after every update now reads the whole inbox again. And Settings
+  › Repair reads every message again from a clean start - records, accounts, which payments
+  the bank took back - keeping what you taught, edited, archived or added by hand, and
+  shows what that would change ("12 records read differently", "Account gone: Example Bank
+  · 1234") before anything does. The "Where it lives" row, which only said "this phone
+  only", is gone.
 - Version 1.8.7 (versionCode 15).
 
 ## 1.8.6 — 2026-12-08

@@ -2,6 +2,7 @@
 
 package com.alyaqdhan.riyal.ui.screens
 
+import com.alyaqdhan.riyal.ui.compose.RepairDialog
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import com.alyaqdhan.riyal.ui.compose.CurrencySign
@@ -134,6 +135,7 @@ fun SettingsScreen(
     val autoConfirm by vm.autoConfirmOn.collectAsState()
     val updateState by vm.updateState.collectAsState()
     val scan by vm.scanState.collectAsState()
+    val repair by vm.repair.collectAsState()
     val newMessages by vm.newMessages.collectAsState()
     val running = scan as? MainViewModel.ScanState.Running
 
@@ -355,15 +357,23 @@ fun SettingsScreen(
                 chevron = false,
                 onClick = onRestore,
             )
+            // After an update that reads messages differently, the records read before it
+            // are read again from a clean start; what that changes is asked first.
+            NavRow(
+                R.drawable.ic_sym_build,
+                stringResource(R.string.set_repair),
+                stringResource(if (hasPerm) R.string.set_repair_detail else R.string.set_repair_needs_sms),
+                enabled = hasPerm && scan !is MainViewModel.ScanState.Running,
+                chevron = false,
+            ) {
+                vm.checkRepair()
+                dialog = SettingsDialog.REPAIR
+            }
             NavRow(
                 R.drawable.ic_sym_log,
                 stringResource(R.string.set_verbose_log),
                 stringResource(R.string.set_log_detail),
             ) { dialog = SettingsDialog.LOG }
-            ListItem(
-                leadingContent = { Icon(painterResource(R.drawable.ic_sym_info), contentDescription = null) },
-                supportingContent = { Text(stringResource(R.string.set_this_phone_only)) },
-            ) { Text(stringResource(R.string.set_where_it_lives)) }
 
             SectionLabel(R.string.set_card_about)
             NavRow(
@@ -397,6 +407,12 @@ fun SettingsScreen(
     val close = { dialog = SettingsDialog.NONE }
     when (dialog) {
         SettingsDialog.NONE -> Unit
+        SettingsDialog.REPAIR -> RepairDialog(
+            state = repair,
+            onApply = vm::applyRepair,
+            onCancel = vm::cancelRepair,
+            onClosed = close,
+        )
         SettingsDialog.LANGUAGE -> {
             val options = listOf(
                 Language.Choice.SYSTEM to stringResource(R.string.settings_language_system),
@@ -688,7 +704,7 @@ private fun Modifier.intoDialogMargin(): Modifier = layout { measurable, constra
 }
 
 /** The one dialog or sheet Settings can have open at a time. */
-private enum class SettingsDialog { NONE, LANGUAGE, RANGE, CURRENCY, RATES, LOG, WIPE, BACKUP, EXPORT }
+private enum class SettingsDialog { NONE, LANGUAGE, RANGE, CURRENCY, RATES, LOG, WIPE, BACKUP, EXPORT, REPAIR }
 
 /** A group's name, in the primary colour, the way the phone's own settings title one. */
 @Composable

@@ -1,5 +1,9 @@
 package com.alyaqdhan.riyal.ui
 
+import kotlin.coroutines.cancellation.CancellationException
+import com.alyaqdhan.riyal.data.RepairChanges
+import com.alyaqdhan.riyal.data.Repair
+import com.alyaqdhan.riyal.data.Store
 import com.alyaqdhan.riyal.data.Goal
 import kotlinx.coroutines.flow.update
 import com.alyaqdhan.riyal.data.BinAccount
@@ -235,6 +239,125 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ─────────────────────────── repair ───────────────────────────
+
+    /** Where Settings' Repair is: reading into its copy, or showing what it would change. */
+    sealed interface RepairState {
+        data object Idle : RepairState
+
+        data class Checking(
+            val processed: Int,
+            val total: Int,
+            @param:StringRes val noun: Int = R.string.scan_noun_messages,
+        ) : RepairState
+
+        data class Ready(val changes: RepairChanges) : RepairState
+
+        data object Applying : RepairState
+    }
+
+    private val _repair = MutableStateFlow<RepairState>(RepairState.Idle)
+    val repair: StateFlow<RepairState> = _repair
+
+    /** A copy read and compared, waiting for the user's yes. */
+    private class RepairCopy(val json: String, val readUpTo: Long, val writes: Long)
+
+    private var repairCopy: RepairCopy? = null
+    private var repairJob: Job? = null
+
+    /**
+     * Reads every message again into a copy of the store, from a clean start with only
+     * what the user decided in it, and compares the two. Nothing here changes until
+     * [applyRepair]: an update that changed how messages are read left the records read
+     * the old way, and this is how they are read again, accounts and all.
+     */
+    fun checkRepair() {
+        if (_repair.value != RepairState.Idle || _scanState.value is ScanState.Running) return
+        refreshPermission()
+        if (!_hasSmsPermission.value) return
+        readForRepair()
+    }
+
+    private fun readForRepair() {
+        _repair.value = RepairState.Checking(0, 0)
+        repairJob = viewModelScope.launch(Dispatchers.IO) {
+            val app = getApplication<Application>()
+            var copy: Store? = null
+            try {
+                store.awaitLoaded()
+                Verbose.info(R.string.log_repair_started)
+                val writes = store.writes
+                val accounts = store.accounts.value
+                File(app.filesDir, Repair.FILE_NAME).writeText(store.repairSeed())
+                val into = Store(app, prefs.autoConfirmTransfers, Repair.FILE_NAME)
+                copy = into
+                val engine = ScanEngine(app, prefs, into)
+                engine.run(full = true, commit = false) { p ->
+                    _repair.value = RepairState.Checking(p.processed, p.total, p.noun)
+                }
+                into.adoptAccounts(accounts, store.binAccounts.value.mapTo(HashSet()) { it.account.id })
+                val changes = Repair.compare(
+                    store.txns.value, into.txns.value,
+                    accounts, into.accounts.value,
+                    store.reversed.value.keys, into.reversed.value.keys,
+                )
+                repairCopy = RepairCopy(into.exportJson(), engine.readUpTo, writes)
+                Verbose.info(
+                    R.string.log_repair_ready,
+                    changes.added, changes.removed, changes.changed,
+                    changes.accountsRemoved.size, changes.accountsAdded.size,
+                )
+                _repair.value = RepairState.Ready(changes)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Verbose.fail(R.string.log_repair_failed, e.message ?: e.javaClass.simpleName)
+                repairCopy = null
+                _repair.value = RepairState.Idle
+            } finally {
+                copy?.deleteFile()
+                Verbose.flush()
+            }
+        }
+    }
+
+    /** The copy takes the store's place, unless the store was written since it was read. */
+    fun applyRepair() {
+        val ready = repairCopy ?: return
+        _repair.value = RepairState.Applying
+        viewModelScope.launch(Dispatchers.IO) {
+            repairCopy = null
+            if (store.writes != ready.writes) {
+                // An edit or a scan landed while the copy was read: it is out of date, so
+                // it is read again rather than put over what changed.
+                Verbose.info(R.string.log_repair_stale)
+                Verbose.flush()
+                readForRepair()
+                return@launch
+            }
+            store.replaceWith(ready.json)
+            prefs.scanHighWaterMillis = maxOf(prefs.scanHighWaterMillis, ready.readUpTo)
+            prefs.scanFingerprint = ScanEngine(getApplication(), prefs, store).fingerprint()
+            Verbose.ok(R.string.log_repair_applied)
+            Verbose.flush()
+            refreshSenderLists()
+            _repair.value = RepairState.Idle
+            com.alyaqdhan.riyal.ui.compose.Rolls.replay()
+        }
+    }
+
+    /** Stops a repair, or turns down what it found. Nothing has changed either way. */
+    fun cancelRepair() {
+        repairJob?.cancel()
+        repairJob = null
+        repairCopy = null
+        if (_repair.value != RepairState.Idle) {
+            Verbose.info(R.string.log_repair_cancelled)
+            Verbose.flush()
+        }
+        _repair.value = RepairState.Idle
+    }
+
     /**
      * @param full read the whole range again instead of only what is new. Reserved for
      *   the user asking for it in Settings: it is the pass that reconciles records with
@@ -242,6 +365,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      *   slow one. Launch and pull-to-refresh are always incremental.
      */
     fun startScan(showSheet: Boolean = true, full: Boolean = false) {
+        // A repair is reading into its copy, and its comparison is with the store as it
+        // stood: a scan now would change what it compares with.
+        if (_repair.value != RepairState.Idle) return
         if (_scanState.value is ScanState.Running) {
             if (showSheet) scanSheetVisible.value = true
             return
